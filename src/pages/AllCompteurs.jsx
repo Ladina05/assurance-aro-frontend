@@ -478,7 +478,7 @@ export default function AllCompteurs() {
         onHide={() => setShowDeleteConfirm(false)}
         onConfirm={handleDeleteConfirm}
         title="Supprimer le compteur"
-        message={`Êtes-vous sûr de vouloir supprimer le compteur "${compteurToDelete?.nomPropriete}" ? Cette action est irréversible.`}
+        message={`Voulez-vous supprimer le compteur "${compteurToDelete?.nomPropriete}" et ses sous-compteurs et factures ? L'historique des paiements déjà effectués sera conservé.`}
         confirmText="Supprimer"
         cancelText="Annuler"
         variant="danger"
@@ -813,7 +813,7 @@ export default function AllCompteurs() {
                 </div>
                 <div className="col-md-6">
                   <Form.Group className="mb-3">
-                    <Form.Label>Code Immeuble *</Form.Label>
+                    <Form.Label>Code Local *</Form.Label>
                     <Form.Control
                       value={form.codeLocal}
                       onChange={(e) => setForm({ ...form, codeLocal: e.target.value })}
@@ -829,9 +829,6 @@ export default function AllCompteurs() {
                     />
                   </Form.Group>
                 </div>
-              </div>
-
-              <div className="row">
                 <div className="col-md-6">
                   <Form.Group className="mb-3">
                     <Form.Label>RG *</Form.Label>
@@ -848,9 +845,6 @@ export default function AllCompteurs() {
                     </Form.Select>
                   </Form.Group>
                 </div>
-              </div>
-
-              <div className="row">
                 <div className="col-md-6">
                   <Form.Group className="mb-3">
                     <Form.Label>Province *</Form.Label>
@@ -869,9 +863,6 @@ export default function AllCompteurs() {
                     />
                   </Form.Group>
                 </div>
-              </div>
-
-              <div className="row">
                 <div className="col-md-6">
                   <Form.Group className="mb-3">
                     <Form.Label>Quartier *</Form.Label>
@@ -887,6 +878,16 @@ export default function AllCompteurs() {
                     <Form.Control
                       value={form.localisation}
                       onChange={(e) => setForm({ ...form, localisation: e.target.value })}
+                    />
+                  </Form.Group>
+                </div>
+                <div className="col-md-6 d-flex align-items-center">
+                  <Form.Group className="mb-3">
+                    <Form.Check
+                      type="checkbox"
+                      label="Loué ?"
+                      checked={form.loue}
+                      onChange={(e) => setForm({ ...form, loue: e.target.checked })}
                     />
                   </Form.Group>
                 </div>
@@ -919,15 +920,6 @@ export default function AllCompteurs() {
               <Button variant="secondary" onClick={handleAddSousCompteur}>
                 Ajouter un sous-compteur
               </Button>
-              <br /> <br />
-              <Form.Group className="mb-3">
-                <Form.Check
-                  type="checkbox"
-                  label="Loué ?"
-                  checked={form.loue}
-                  onChange={(e) => setForm({ ...form, loue: e.target.checked })}
-                />
-              </Form.Group>
             </Form>
           </Modal.Body>
           <Modal.Footer>

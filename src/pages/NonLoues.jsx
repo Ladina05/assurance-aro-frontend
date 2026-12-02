@@ -72,6 +72,31 @@ export default function NonLoues() {
     )
   }
 
+
+  // Regroupement d'affichage uniquement : les factures restent distinctes
+  // dans les données et dans le traitement du paiement.
+  const getFacturesAffichees = (sousCompteurs = []) => {
+    const facturesParCle = new Map()
+
+    sousCompteurs.flatMap((sousCompteur) => sousCompteur.factures || []).forEach((facture) => {
+      const numero = facture.numeroFacture?.trim()
+      const cle = numero
+        ? `${numero}-${facture.mois}-${facture.annee}`
+        : `facture-${facture.id}`
+      const factureExistante = facturesParCle.get(cle)
+
+      if (factureExistante) {
+        factureExistante.montant += Number(facture.montant) || 0
+      } else {
+        facturesParCle.set(cle, {
+          ...facture,
+          montant: Number(facture.montant) || 0
+        })
+      }
+    })
+
+    return Array.from(facturesParCle.values())
+  }
   async function load() {
     setLoading(true);
     try {
@@ -797,6 +822,8 @@ export default function NonLoues() {
                 ) : (
                   filteredCompteurs.map((c) => {
                     const hasSousCompteurs = c.sousCompteurs && c.sousCompteurs.length > 0;
+                    const facturesAffichees = getFacturesAffichees(c.sousCompteurs);
+
 
                     // Calculer le total des factures pour ce compteur
                     const totalFacturesCompteur = hasSousCompteurs ?
@@ -832,28 +859,17 @@ export default function NonLoues() {
                         {/* N° Facture */}
                         <td>
                           <div className="factures-container">
-                            {hasSousCompteurs ? (
-                              c.sousCompteurs.map((sc, scIdx) => {
-                                const factures = sc.factures || [];
-                                return (
-                                  <div key={scIdx} className="sous-compteur-factures">
-                                    {factures.length > 0 ? (
-                                      factures.map((facture, fIdx) => (
-                                        <div key={fIdx} className="facture-item">
-                                          <div className="facture-numero">{facture.numeroFacture || 'N/A'}</div>
-                                          <div className="facture-periode">
-                                            {facture.mois && facture.annee ? `${getNomMois(facture.mois)} ${facture.annee}` : 'Période non spécifiée'}
-                                          </div>
-                                        </div>
-                                      ))
-                                    ) : (
-                                      <div className="text-muted small">Aucune facture</div>
-                                    )}
+                            {hasSousCompteurs && facturesAffichees.length > 0 ? (
+                              facturesAffichees.map((facture) => (
+                                <div key={`${facture.numeroFacture || facture.id}-${facture.mois}-${facture.annee}`} className="facture-item">
+                                  <div className="facture-numero">{facture.numeroFacture || 'N/A'}</div>
+                                  <div className="facture-periode">
+                                    {facture.mois && facture.annee ? `${getNomMois(facture.mois)} ${facture.annee}` : 'Période non spécifiée'}
                                   </div>
-                                );
-                              })
+                                </div>
+                              ))
                             ) : (
-                              <span className="text-muted">-</span>
+                              <div className="text-muted small">Aucune facture</div>
                             )}
                           </div>
                         </td>
@@ -861,35 +877,19 @@ export default function NonLoues() {
                         {/* Montant */}
                         <td>
                           <div className="montants-container">
-                            {hasSousCompteurs ? (
-                              c.sousCompteurs.map((sc, scIdx) => {
-                                const factures = sc.factures || [];
-                                const totalSousCompteur = factures.reduce((sum, f) => sum + (f.montant || 0), 0);
-
-                                return (
-                                  <div key={scIdx} className="sous-compteur-montants">
-                                    {factures.length > 0 ? (
-                                      <>
-                                        {factures.map((facture, fIdx) => (
-                                          <div key={fIdx} className="montant-item">
-                                            <strong className="text-success" style={{ color: "#0d9488" }}>
-                                              {formatMontant(facture.montant)}
-                                            </strong>
-                                          </div>
-                                        ))}
-                                      </>
-                                    ) : (
-                                      <div className="text-muted small">-</div>
-                                    )}
-                                  </div>
-                                );
-                              })
+                            {hasSousCompteurs && facturesAffichees.length > 0 ? (
+                              facturesAffichees.map((facture) => (
+                                <div key={`${facture.numeroFacture || facture.id}-${facture.mois}-${facture.annee}`} className="montant-item">
+                                  <strong className="text-success" style={{ color: "#0d9488" }}>
+                                    {formatMontant(facture.montant)}
+                                  </strong>
+                                </div>
+                              ))
                             ) : (
-                              <span className="text-muted">-</span>
+                              <div className="text-muted small">-</div>
                             )}
                           </div>
                         </td>
-
                         {/* Actions */}
                         <td>
                           <div className="action-buttons">

@@ -3,6 +3,7 @@
 import { useState, useContext } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import { AuthContext } from "../context/AuthContext"
+import { loginUser } from "../services/api"
 import { EnvelopeFill, LockFill, BoxArrowInRight, PersonPlusFill, Eye, EyeSlash } from "react-bootstrap-icons"
 import { useToast } from "../hooks/useToast"
 import ToastContainer from "../components/ToastContainer"
@@ -20,22 +21,12 @@ export default function Login() {
     setLoading(true)
 
     try {
-      const res = await fetch("http://localhost:4000/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      })
-      const data = await res.json()
-
-      if (res.ok) {
-        login(data.user, data.token)
-        addToast("Connexion réussie !", "success")
-        setTimeout(() => navigate("/"), 500)
-      } else {
-        addToast(data.message || "Erreur de connexion", "error")
-      }
+      const data = await loginUser(email, password)
+      login(data.user, data.token)
+      addToast("Connexion réussie !", "success")
+      setTimeout(() => navigate("/"), 500)
     } catch (err) {
-      addToast("Impossible de se connecter au serveur", "error")
+      addToast(err.message || "Impossible de se connecter au serveur", "error")
     } finally {
       setLoading(false)
     }
@@ -49,7 +40,7 @@ export default function Login() {
           <div className="auth-header">
             <div className="auth-logo">
               <div className="logo-circl">
-                <img src="/public/Aro.jpeg" alt="Aro" width={200} height={150} />
+                <img src="/Aro.jpeg" alt="Aro" width={200} height={150} />
               </div>
             </div>
             <h2 className="auth-title">Bienvenue</h2>
