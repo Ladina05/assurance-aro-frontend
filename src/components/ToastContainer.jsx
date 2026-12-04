@@ -1,18 +1,9 @@
 "use client"
 
-import { createPortal } from "react-dom"
-import { useEffect, useState } from "react"
 import Toast from "./Toast"
+
 export default function ToastContainer({ toasts, removeToast }) {
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  if (!mounted) return null
-
-  return createPortal(
+  return (
     <div className="toast-container">
       {toasts.map((toast) => (
         <Toast
@@ -23,7 +14,6 @@ export default function ToastContainer({ toasts, removeToast }) {
           duration={toast.duration}
         />
       ))}
-    </div>,
-    document.body,
+    </div>
   )
 }

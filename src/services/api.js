@@ -1,5 +1,5 @@
 // Petit wrapper fetch pour appeler le backend
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 // Fonction utilitaire pour récupérer le token
 const getAuthToken = () => {

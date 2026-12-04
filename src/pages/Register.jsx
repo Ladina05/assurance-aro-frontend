@@ -13,6 +13,7 @@ import {
 } from "react-bootstrap-icons"
 import { useToast } from "../hooks/useToast"
 import ToastContainer from "../components/ToastContainer"
+import { registerUser } from "../services/api"
 export default function Register() {
   const navigate = useNavigate()
   const [formData, setFormData] = useState({
@@ -47,26 +48,15 @@ export default function Register() {
     setLoading(true)
 
     try {
-      const res = await fetch("http://localhost:4000/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          password: formData.password,
-        }),
+      await registerUser({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
       })
-
-      const data = await res.json()
-
-      if (res.ok) {
-        addToast("Inscription réussie ! Redirection...", "success")
-        setTimeout(() => navigate("/login"), 1500)
-      } else {
-        addToast(data.message || "Erreur lors de l'inscription", "error")
-      }
+      addToast("Inscription réussie ! Redirection...", "success")
+      setTimeout(() => navigate("/login"), 1500)
     } catch (err) {
-      addToast("Impossible de contacter le serveur", "error")
+      addToast(err.message || "Impossible de contacter le serveur", "error")
     } finally {
       setLoading(false)
     }
