@@ -2766,6 +2766,23 @@
 
 /* Source : src/pages/NonLoues.jsx — isolé pour préserver le rendu de la route. */
 @scope (body[data-active-page="non-loues"]) {
+.custom-payment-modal {
+  width: max-content !important;
+  max-width: calc(100vw - 2rem) !important;
+}
+
+.custom-payment-modal .modal-content,
+.custom-payment-modal .modal-body,
+.custom-payment-modal .recap-table-container,
+.custom-payment-modal .table-responsive {
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+}
+
+.custom-payment-modal .recap-table {
+  width: max-content;
+}
+
 .page-container {
           padding: 32px 24px;
           max-width: 1600px;
@@ -3062,6 +3079,26 @@
           font-size: 12px;
           font-weight: 600;
           text-transform: capitalize;
+        }
+
+        .lignes-compteurs {
+          max-height: 200px;
+          overflow-y: auto;
+        }
+
+        .ligne-compteur-facture {
+          height: 44px;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          overflow: hidden;
+          padding: 2px 4px;
+          margin-bottom: 2px;
+          border-radius: 3px;
+          background: white;
+          line-height: 1.2;
+          overflow-wrap: anywhere;
         }
 
         .total-label {

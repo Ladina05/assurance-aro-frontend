@@ -71,31 +71,99 @@ export default function NonLoues() {
     )
   }
 
+  const formatConsommation = (consommationKwh) => {
+    if (consommationKwh == null) return "-"
+    return `${Number(consommationKwh).toLocaleString("fr-FR", {
+      maximumFractionDigits: 2,
+    })} kWh`
+  }
 
-  // Regroupement d'affichage uniquement : les factures restent distinctes
-  // dans les données et dans le traitement du paiement.
-  const getFacturesAffichees = (compteurs = []) => {
-    const facturesParCle = new Map()
-
-    compteurs.flatMap((compteur) => compteur.factures || []).forEach((facture) => {
-      const numero = facture.numeroFacture?.trim()
-      const cle = numero
-        ? `${numero}-${facture.mois}-${facture.annee}`
-        : `facture-${facture.id}`
-      const factureExistante = facturesParCle.get(cle)
-
-      if (factureExistante) {
-        factureExistante.montant += Number(facture.montant) || 0
-      } else {
-        facturesParCle.set(cle, {
-          ...facture,
-          montant: Number(facture.montant) || 0
-        })
+  const getLignesCompteurs = (compteurs = []) => {
+    return compteurs.flatMap((compteur) => {
+      const factures = compteur.factures || []
+      if (factures.length === 0) {
+        return [{ id: `compteur-${compteur.id}`, compteur, facture: null }]
       }
+
+      return factures.map((facture) => ({
+        id: `facture-${facture.id}`,
+        compteur,
+        facture,
+      }))
+    })
+  }
+
+  const getLignesFacturesAffichees = (lignesCompteurs, montantsAffiches) => {
+    const clesFacturesGroupees = new Set(
+      montantsAffiches.filter(({ estTotal }) => estTotal).map(({ cle }) => cle)
+    )
+    const clesFacturesAffichees = new Set()
+
+    return lignesCompteurs.flatMap((ligne) => {
+      const numeroFacture = ligne.facture?.numeroFacture?.trim()
+      const cleFacture = numeroFacture
+        ? JSON.stringify([numeroFacture, ligne.facture.mois, ligne.facture.annee])
+        : null
+
+      if (cleFacture && clesFacturesGroupees.has(cleFacture)) {
+        if (clesFacturesAffichees.has(cleFacture)) return []
+        clesFacturesAffichees.add(cleFacture)
+        return [{ ...ligne, afficherFacture: true }]
+      }
+
+      const afficherFacture = !cleFacture || !clesFacturesAffichees.has(cleFacture)
+      if (cleFacture) clesFacturesAffichees.add(cleFacture)
+      return [{ ...ligne, afficherFacture }]
+    })
+  }
+
+  const getMontantsAffiches = (compteurs, lignesCompteurs) => {
+    const groupes = new Map()
+
+    lignesCompteurs.forEach(({ compteur, facture }) => {
+      const numeroFacture = facture?.numeroFacture?.trim()
+      if (!numeroFacture) return
+
+      const cle = JSON.stringify([numeroFacture, facture.mois, facture.annee])
+      const groupe = groupes.get(cle) || { factures: [], compteurIds: new Set() }
+      groupe.factures.push(facture)
+      groupe.compteurIds.add(compteur.id)
+      groupes.set(cle, groupe)
     })
 
-    return Array.from(facturesParCle.values())
+    const groupesTousCompteurs = new Map(
+      Array.from(groupes.entries()).filter(([, groupe]) =>
+        groupe.factures.length === compteurs.length &&
+        groupe.compteurIds.size === compteurs.length
+      )
+    )
+    const groupesAffiches = new Set()
+
+    return lignesCompteurs.flatMap(({ id, facture }) => {
+      if (!facture) return [{ id, montant: null, estTotal: false }]
+
+      const numeroFacture = facture.numeroFacture?.trim()
+      const cle = numeroFacture
+        ? JSON.stringify([numeroFacture, facture.mois, facture.annee])
+        : null
+      const groupe = cle ? groupesTousCompteurs.get(cle) : null
+
+      if (!groupe) {
+        return [{ id, montant: facture.montant, estTotal: false }]
+      }
+
+      if (groupesAffiches.has(cle)) return []
+      groupesAffiches.add(cle)
+
+      return [{
+        id: `total-${cle}`,
+        cle,
+        montant: groupe.factures.reduce((total, item) => total + (Number(item.montant) || 0), 0),
+        estTotal: true
+      }]
+    })
   }
+
   async function load() {
     setLoading(true);
     try {
@@ -142,6 +210,7 @@ export default function NonLoues() {
       numeroFacture: "",
       montant: "",
       selectedCompteur: "tous",
+      consommationsKwh: {},
       mois: (new Date().getMonth() + 1).toString(),
       annee: new Date().getFullYear().toString()
     })
@@ -158,6 +227,27 @@ export default function NonLoues() {
 
     if (currentPropriete && currentPropriete.compteurs.length === 0) {
       addToast("Impossible d'ajouter une facture : ce compteur n'a pas de sous-compteur", "error")
+      return
+    }
+
+    const compteursSelectionnes = form.selectedCompteur === "tous"
+      ? currentPropriete?.compteurs || []
+      : (currentPropriete?.compteurs || []).filter(
+        (compteur) => String(compteur.id) === form.selectedCompteur
+      )
+
+    if (compteursSelectionnes.length === 0) {
+      addToast("Veuillez sélectionner au moins un compteur", "warning")
+      return
+    }
+
+    const consommationInvalide = compteursSelectionnes.some((compteur) => {
+      const value = form.consommationsKwh?.[compteur.id]
+      return value === undefined || value === null || String(value).trim() === "" ||
+        !Number.isFinite(Number(value)) || Number(value) < 0
+    })
+    if (consommationInvalide) {
+      addToast("Veuillez saisir une consommation valide pour chaque compteur sélectionné", "warning")
       return
     }
 
@@ -183,6 +273,7 @@ export default function NonLoues() {
             compteurId: compteur.id,
             numeroFacture: form.numeroFacture,
             montant: montantFinal,
+            consommationKwh: Number(form.consommationsKwh[compteur.id]),
             mois: parseInt(form.mois),
             annee: parseInt(form.annee)
           };
@@ -194,10 +285,12 @@ export default function NonLoues() {
         const results = await Promise.all(updates);
         console.log('Résultats de la création:', results);
       } else {
+        const compteurSelectionne = compteursSelectionnes[0]
         const factureData = {
-          compteurId: parseInt(form.selectedCompteur),
+          compteurId: compteurSelectionne.id,
           numeroFacture: form.numeroFacture,
           montant: Number(form.montant),
+          consommationKwh: Number(form.consommationsKwh[compteurSelectionne.id]),
           mois: parseInt(form.mois),
           annee: parseInt(form.annee)
         };
@@ -455,6 +548,15 @@ export default function NonLoues() {
 
   // Vérifier s'il y a des filtres actifs
   const hasActiveFilters = Object.values(filters).some(filter => filter !== "")
+  const compteursPourConsommation = currentPropriete?.compteurs?.filter(
+    (compteur) => form.selectedCompteur === "tous" ||
+      String(compteur.id) === form.selectedCompteur
+  ) || []
+  const consommationManquante = compteursPourConsommation.some((compteur) => {
+    const value = form.consommationsKwh?.[compteur.id]
+    return value === undefined || value === null || String(value).trim() === "" ||
+      !Number.isFinite(Number(value)) || Number(value) < 0
+  })
 
   return (
     <>
@@ -787,9 +889,9 @@ export default function NonLoues() {
                   <th>Quartier</th>
                   <th>Propriété</th>
                   <th>RG</th>
-                  <th>Localisation</th>
                   <th>N° Compteur</th>
                   <th>N° Facture</th>
+                  <th>Consommation (kWh)</th>
                   <th>Montant (Ar)</th>
                   <th>Actions</th>
                 </tr>
@@ -797,7 +899,7 @@ export default function NonLoues() {
               <tbody className="table-body-scroll">
                 {filteredProprietes.length === 0 ? (
                   <tr>
-                    <td colSpan="12" className="text-center py-5">
+                    <td colSpan="10" className="text-center py-5">
                       <div className="empty-state">
                         <HouseSlashFill size={48} className="text-muted mb-3" />
                         <p className="text-muted">Aucun compteur libre trouvé</p>
@@ -819,14 +921,10 @@ export default function NonLoues() {
                 ) : (
                   filteredProprietes.map((c) => {
                     const hasCompteurs = c.compteurs && c.compteurs.length > 0;
-                    const facturesAffichees = getFacturesAffichees(c.compteurs);
-
-                    // Calculer le total des factures pour ce compteur
-                    const totalFacturesCompteur = hasCompteurs ?
-                      c.compteurs.reduce((total, compteur) => {
-                        const factures = compteur.factures || [];
-                        return total + factures.reduce((sum, f) => sum + (f.montant || 0), 0);
-                      }, 0) : 0;
+                    const lignesCompteurs = getLignesCompteurs(c.compteurs);
+                    const montantsAffiches = getMontantsAffiches(c.compteurs || [], lignesCompteurs);
+                    const lignesFacturesAffichees = getLignesFacturesAffichees(lignesCompteurs, montantsAffiches);
+                    const hasMontantGroupe = montantsAffiches.some(({ estTotal }) => estTotal);
 
                     return (
                       <tr key={c.id}>
@@ -835,54 +933,91 @@ export default function NonLoues() {
                         <td>{c.quartier}</td>
                         <td>{c.nomPropriete}</td>
                         <td>{c.rg}</td>
-                        <td>{c.localisation}</td>
-
-                        {/* N° Compteur */}
                         <td>
-                          <div className="compteurs-list">
+                          <div className="lignes-compteurs">
                             {hasCompteurs ? (
-                              c.compteurs.map((compteur, idx) => (
-                                <div key={idx} className="compteur-line">
+                              lignesCompteurs.map(({ id, compteur }) => (
+                                <div key={id} className="ligne-compteur-facture">
                                   {compteur.numeroCompteur} ({compteur.typeCompteur})
                                 </div>
                               ))
                             ) : (
-                              <span className="text-muted">Aucun numéro de compteur</span>
+                              <div className="ligne-compteur-facture text-muted">Aucun numéro de compteur</div>
                             )}
                           </div>
                         </td>
-
-                        {/* N° Facture */}
                         <td>
-                          <div className="factures-container">
-                            {hasCompteurs && facturesAffichees.length > 0 ? (
-                              facturesAffichees.map((facture) => (
-                                <div key={`${facture.numeroFacture || facture.id}-${facture.mois}-${facture.annee}`} className="facture-item">
-                                  <div className="facture-numero">{facture.numeroFacture || 'N/A'}</div>
-                                  <div className="facture-periode">
-                                    {facture.mois && facture.annee ? `${getNomMois(facture.mois)} ${facture.annee}` : 'Période non spécifiée'}
-                                  </div>
+                          <div
+                            className="lignes-compteurs"
+                            style={hasMontantGroupe ? {
+                              minHeight: `${Math.min(lignesCompteurs.length * 46, 200)}px`,
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "center",
+                              alignItems: "center",
+                              textAlign: "center"
+                            } : undefined}
+                          >
+                            {hasCompteurs ? (
+                              lignesFacturesAffichees.map(({ id, facture, afficherFacture }) => (
+                                <div
+                                  key={id}
+                                  className="ligne-compteur-facture"
+                                  style={hasMontantGroupe ? { width: "100%", textAlign: "center" } : undefined}
+                                >
+                                  {facture ? (
+                                    afficherFacture ? (
+                                      <>
+                                        <div className="facture-numero">{facture.numeroFacture || 'N/A'}</div>
+                                        <div className="facture-periode">
+                                          {facture.mois && facture.annee ? `${getNomMois(facture.mois)} ${facture.annee}` : 'Période non spécifiée'}
+                                        </div>
+                                      </>
+                                    ) : '\u00a0'
+                                  ) : <span className="text-muted small">Aucune facture</span>}
                                 </div>
                               ))
                             ) : (
-                              <div className="text-muted small">Aucune facture</div>
+                              <div className="ligne-compteur-facture text-muted small">Aucune facture</div>
                             )}
                           </div>
                         </td>
-
-                        {/* Montant */}
                         <td>
-                          <div className="montants-container">
-                            {hasCompteurs && facturesAffichees.length > 0 ? (
-                              facturesAffichees.map((facture) => (
-                                <div key={`${facture.numeroFacture || facture.id}-${facture.mois}-${facture.annee}`} className="montant-item">
-                                  <strong className="text-success" style={{ color: "#0d9488" }}>
-                                    {formatMontant(facture.montant)}
-                                  </strong>
+                          <div className="lignes-compteurs">
+                            {hasCompteurs ? (
+                              lignesCompteurs.map(({ id, facture }) => (
+                                <div key={id} className="ligne-compteur-facture">
+                                  {facture ? formatConsommation(facture.consommationKwh) : "-"}
                                 </div>
                               ))
                             ) : (
-                              <div className="text-muted small">-</div>
+                              <div className="ligne-compteur-facture">-</div>
+                            )}
+                          </div>
+                        </td>
+                        <td>
+                          <div
+                            className="lignes-compteurs"
+                            style={hasMontantGroupe ? {
+                              minHeight: `${Math.min(lignesCompteurs.length * 46, 200)}px`,
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "center",
+                              alignItems: "center"
+                            } : undefined}
+                          >
+                            {hasCompteurs ? (
+                              montantsAffiches.map(({ id, montant }) => (
+                                <div key={id} className="ligne-compteur-facture" style={{ width: "100%" }}>
+                                  {montant != null ? (
+                                    <strong className="text-success" style={{ color: "#0d9488" }}>
+                                      {formatMontant(montant)}
+                                    </strong>
+                                  ) : "-"}
+                                </div>
+                              ))
+                            ) : (
+                              <div className="ligne-compteur-facture">-</div>
                             )}
                           </div>
                         </td>
@@ -1014,6 +1149,29 @@ export default function NonLoues() {
                 </div>
               </div>
 
+              {compteursPourConsommation.map((compteur) => (
+                <Form.Group className="mb-3" key={compteur.id}>
+                  <Form.Label>
+                    Consommation en kWh — {compteur.numeroCompteur} ({compteur.typeCompteur}) *
+                  </Form.Label>
+                  <Form.Control
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.consommationsKwh?.[compteur.id] ?? ""}
+                    onChange={(e) => setForm({
+                      ...form,
+                      consommationsKwh: {
+                        ...form.consommationsKwh,
+                        [compteur.id]: e.target.value
+                      }
+                    })}
+                    placeholder="Entrez la consommation"
+                    required
+                  />
+                </Form.Group>
+              ))}
+
               <Form.Group className="mb-3">
                 <Form.Label>Montant (Ar) *</Form.Label>
                 <Form.Control
@@ -1035,7 +1193,7 @@ export default function NonLoues() {
               variant="primary"
               onClick={handleSubmit}
               style={{ background: "linear-gradient(135deg, #22c55e 0%, #0790bdff 100%)" }}
-              disabled={!form.numeroFacture || !form.montant || !form.mois || !form.annee}
+              disabled={!form.numeroFacture || !form.montant || !form.mois || !form.annee || consommationManquante}
             >
               Valider
             </Button>
