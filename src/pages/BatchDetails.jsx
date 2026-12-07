@@ -342,18 +342,47 @@ export default function BatchDetails() {
       if (!acc[key]) {
         acc[key] = {
           ...p,
-          typeCompteur: [p.typeCompteur],
-          numeroCompteur: [p.numeroCompteur],
+          typeCompteur: [...p.typeCompteur],
+          numeroCompteur: [...p.numeroCompteur],
           montant: p.montant ?? 0,
+          consommations: [...(p.consommations || [])],
         }
       } else {
-        acc[key].typeCompteur.push(p.typeCompteur)
-        acc[key].numeroCompteur.push(p.numeroCompteur)
+        acc[key].typeCompteur.push(...p.typeCompteur)
+        acc[key].numeroCompteur.push(...p.numeroCompteur)
         acc[key].montant += p.montant ?? 0
+        acc[key].consommations.push(...(p.consommations || []))
       }
       return acc
     }, {}),
   )
+
+  const getCompteursAffiches = (payment) => {
+    const consommationsRestantes = [...(payment.consommations || [])]
+
+    return payment.numeroCompteur.map((numeroCompteur, index) => {
+      let indexConsommation = consommationsRestantes.findIndex(
+        (consommation) =>
+          consommation.numeroCompteur === numeroCompteur &&
+          consommation.typeCompteur === payment.typeCompteur[index]
+      )
+      if (indexConsommation < 0) {
+        indexConsommation = consommationsRestantes.findIndex(
+          (consommation) => consommation.numeroCompteur === numeroCompteur
+        )
+      }
+      const consommation = indexConsommation >= 0
+        ? consommationsRestantes.splice(indexConsommation, 1)[0]
+        : null
+
+      return {
+        id: `${numeroCompteur}-${index}`,
+        numeroCompteur,
+        typeCompteur: payment.typeCompteur[index],
+        consommationKwh: consommation?.consommationKwh ?? null
+      }
+    })
+  }
 
   // Fonction pour regrouper par propriété (remplace l'ancienne fonction par quartier)
   const getPaymentsGroupesParPropriete = () => {
@@ -400,6 +429,7 @@ export default function BatchDetails() {
         p.typeCompteur.join(" / "),
         p.numeroCompteur.join(" / "),
         p.numeroFacture,
+        p.consommations?.map((consommation) => consommation.consommationKwh).join(" "),
         p.montant?.toString()
       ]
       const mainMatch = mainFields.some((f) => f?.toLowerCase().includes(text))
@@ -1140,23 +1170,23 @@ export default function BatchDetails() {
               <thead>
                 <tr>
                   <th>Code Immeuble</th>
-                  <th>Province</th>
                   <th>Quartier</th>
                   <th>Propriété</th>
                   <th>RG</th>
                   <th>Adresse</th>
                   <th>Localisation</th>
-                  <th>Type Compteur</th>
-                  <th>N°Compteur</th>
                   <th>N° Facture</th>
                   <th>Période</th>
+                  <th>Type Compteur</th>
+                  <th>N°Compteur</th>
+                  <th>Consommation (kWh)</th>
                   <th>Montant (Ar)</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredPayments.length === 0 ? (
                   <tr>
-                    <td colSpan="11" className="text-center py-5">
+                    <td colSpan="12" className="text-center py-5">
                       <div className="empty-state">
                         <FileEarmarkPdfFill size={48} className="text-muted mb-3" />
                         <p className="text-muted">Aucun paiement trouvé</p>
@@ -1176,34 +1206,60 @@ export default function BatchDetails() {
                     </td>
                   </tr>
                 ) : (
-                  filteredPayments.map((p) => (
-                    <tr key={p.id}>
-                      <td>
-                        <strong>{p.propriete?.codeImmeuble ?? "-"}</strong>
-                      </td>
-                      <td>{p.propriete?.province ?? "-"}</td>
-                      <td>{p.propriete?.quartier ?? "-"}</td>
-                      <td>{p.propriete?.nomPropriete ?? "-"}</td>
-                      <td>{p.propriete?.rg ?? "-"}</td>
-                      <td>{p.propriete?.adresse ?? "-"}</td>
-                      <td>{p.propriete?.localisation ?? "-"}</td>
-                      <td>
-                        <span className={`badge-type`}>{p.typeCompteur.join(" / ")}</span>
-                      </td>
-                      <td>
-                        <span className="compteur-badge" style={{ textTransform: "none" }}>
-                          {p.numeroCompteur.join(" / ")}
-                        </span>
-                      </td>
-                      <td>{p.numeroFacture ?? "-"}</td>
-                      <td>
-                        {p.mois && p.annee ? `${getNomMois(p.mois)} ${p.annee}` : '-'}
-                      </td>
-                      <td>
-                        <strong className="text-success">{formatMontantFR(p.montant)}</strong>
-                      </td>
-                    </tr>
-                  ))
+                  filteredPayments.map((p) => {
+                    const compteursAffiches = getCompteursAffiches(p)
+
+                    return (
+                      <tr key={p.id}>
+                        <td>
+                          <strong>{p.propriete?.codeImmeuble ?? "-"}</strong>
+                        </td>
+                        <td>{p.propriete?.quartier ?? "-"}</td>
+                        <td>{p.propriete?.nomPropriete ?? "-"}</td>
+                        <td>{p.propriete?.rg ?? "-"}</td>
+                        <td>{p.propriete?.adresse ?? "-"}</td>
+                        <td>{p.propriete?.localisation ?? "-"}</td>
+                        <td>{p.numeroFacture ?? "-"}</td>
+                        <td>
+                          {p.mois && p.annee ? `${getNomMois(p.mois)} ${p.annee}` : '-'}
+                        </td>
+                        <td>
+                          <div className="lignes-compteurs">
+                            {compteursAffiches.length > 0 ? compteursAffiches.map((compteur) => (
+                              <div key={compteur.id} className="ligne-compteur-facture">
+                                <span className="badge-type">{compteur.typeCompteur}</span>
+                              </div>
+                            )) : <div className="ligne-compteur-facture">-</div>}
+                          </div>
+                        </td>
+                        <td>
+                          <div className="lignes-compteurs">
+                            {compteursAffiches.length > 0 ? compteursAffiches.map((compteur) => (
+                              <div key={compteur.id} className="ligne-compteur-facture">
+                                <span className="compteur-badge" style={{ textTransform: "none" }}>
+                                  {compteur.numeroCompteur}
+                                </span>
+                              </div>
+                            )) : <div className="ligne-compteur-facture">-</div>}
+                          </div>
+                        </td>
+                        <td>
+                          <div className="lignes-compteurs">
+                            {compteursAffiches.length > 0 ? compteursAffiches.map((compteur) => (
+                              <div key={compteur.id} className="ligne-compteur-facture">
+                                {compteur.consommationKwh == null
+                                  ? '-'
+                                  : `${Number(compteur.consommationKwh).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} kWh`}
+                              </div>
+                            )) : <div className="ligne-compteur-facture">-</div>}
+                          </div>
+                        </td>
+                        <td>
+                          <strong className="text-success">{formatMontantFR(p.montant)}</strong>
+                        </td>
+                      </tr>
+                    )
+                  })
                 )}
               </tbody>
             </table>
