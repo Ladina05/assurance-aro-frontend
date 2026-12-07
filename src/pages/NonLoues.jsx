@@ -71,11 +71,14 @@ export default function NonLoues() {
     )
   }
 
-  const formatConsommation = (consommationKwh) => {
-    if (consommationKwh == null) return "-"
-    return `${Number(consommationKwh).toLocaleString("fr-FR", {
+  const getUniteConsommation = (typeCompteur) =>
+    String(typeCompteur || "").toLowerCase().includes("eau") ? "m³" : "kWh"
+
+  const formatConsommation = (consommation, typeCompteur) => {
+    if (consommation == null) return "-"
+    return `${Number(consommation).toLocaleString("fr-FR", {
       maximumFractionDigits: 2,
-    })} kWh`
+    })} ${getUniteConsommation(typeCompteur)}`
   }
 
   const getLignesCompteurs = (compteurs = []) => {
@@ -891,7 +894,7 @@ export default function NonLoues() {
                   <th>RG</th>
                   <th>N° Compteur</th>
                   <th>N° Facture</th>
-                  <th>Consommation (kWh)</th>
+                  <th>Consommation</th>
                   <th>Montant (Ar)</th>
                   <th>Actions</th>
                 </tr>
@@ -985,9 +988,9 @@ export default function NonLoues() {
                         <td>
                           <div className="lignes-compteurs">
                             {hasCompteurs ? (
-                              lignesCompteurs.map(({ id, facture }) => (
+                              lignesCompteurs.map(({ id, compteur, facture }) => (
                                 <div key={id} className="ligne-compteur-facture">
-                                  {facture ? formatConsommation(facture.consommationKwh) : "-"}
+                                  {facture ? formatConsommation(facture.consommationKwh, compteur.typeCompteur) : "-"}
                                 </div>
                               ))
                             ) : (
@@ -1152,7 +1155,7 @@ export default function NonLoues() {
               {compteursPourConsommation.map((compteur) => (
                 <Form.Group className="mb-3" key={compteur.id}>
                   <Form.Label>
-                    Consommation en kWh — {compteur.numeroCompteur} ({compteur.typeCompteur}) *
+                    Consommation en {getUniteConsommation(compteur.typeCompteur)} — {compteur.numeroCompteur} ({compteur.typeCompteur}) *
                   </Form.Label>
                   <Form.Control
                     type="number"
