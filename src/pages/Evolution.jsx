@@ -47,7 +47,7 @@ export default function Evolution() {
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url
-      a.download = `evolution_paiements_${statistiques.compteur.rg}_${annee}.xlsx`
+      a.download = `evolution_paiements_${statistiques.propriete.rg}_${annee}.xlsx`
       document.body.appendChild(a)
       a.click()
       a.remove()
@@ -69,7 +69,7 @@ export default function Evolution() {
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url
-      a.download = `evolution_paiements_${statistiques.compteur.rg}_${annee}.pdf`
+      a.download = `evolution_paiements_${statistiques.propriete.rg}_${annee}.pdf`
       document.body.appendChild(a)
       a.click()
       a.remove()
@@ -217,10 +217,10 @@ export default function Evolution() {
             {/* En-tête des résultats */}
             <div className="results-header">
               <div className="compteur-info">
-                <h3>Compteur RG: {statistiques.compteur.rg}</h3>
+                <h3>Compteur RG: {statistiques.propriete.rg}</h3>
                 <p>
-                  {statistiques.compteur.nomPropriete && `${statistiques.compteur.nomPropriete} - `}
-                  {statistiques.compteur.quartier} • {statistiques.compteur.localisation}
+                  {statistiques.propriete.nomPropriete && `${statistiques.propriete.nomPropriete} - `}
+                  {statistiques.propriete.quartier} • {statistiques.propriete.localisation}
                 </p>
               </div>
               <div className="total-annuel">

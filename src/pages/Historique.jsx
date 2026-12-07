@@ -200,13 +200,13 @@ export default function Historique() {
 
       const paymentFields =
         batch.payments?.flatMap((p) => [
-          p.compteur?.codeImmeuble,
-          p.compteur?.province,
-          p.compteur?.quartier,
-          p.compteur?.nomPropriete,
-          p.compteur?.rg,
-          p.compteur?.adresse,
-          p.compteur?.localisation,
+          p.propriete?.codeImmeuble,
+          p.propriete?.province,
+          p.propriete?.quartier,
+          p.propriete?.nomPropriete,
+          p.propriete?.rg,
+          p.propriete?.adresse,
+          p.propriete?.localisation,
           p.typeCompteur,
           p.numeroCompteur,
           p.numeroFacture,
@@ -232,23 +232,23 @@ export default function Historique() {
           (filters.recuPdf === "non" && !batch.recuPdf)) &&
         (filters.codeImmeuble === "" ||
           batch.payments?.some((p) =>
-            p.compteur?.codeImmeuble?.toLowerCase().includes(filters.codeImmeuble.toLowerCase()),
+            p.propriete?.codeImmeuble?.toLowerCase().includes(filters.codeImmeuble.toLowerCase()),
           )) &&
         (filters.province === "" ||
-          batch.payments?.some((p) => p.compteur?.province?.toLowerCase().includes(filters.province.toLowerCase()))) &&
+          batch.payments?.some((p) => p.propriete?.province?.toLowerCase().includes(filters.province.toLowerCase()))) &&
         (filters.quartier === "" ||
-          batch.payments?.some((p) => p.compteur?.quartier?.toLowerCase().includes(filters.quartier.toLowerCase()))) &&
+          batch.payments?.some((p) => p.propriete?.quartier?.toLowerCase().includes(filters.quartier.toLowerCase()))) &&
         (filters.nomPropriete === "" ||
           batch.payments?.some((p) =>
-            p.compteur?.nomPropriete?.toLowerCase().includes(filters.nomPropriete.toLowerCase()),
+            p.propriete?.nomPropriete?.toLowerCase().includes(filters.nomPropriete.toLowerCase()),
           )) &&
         (filters.rg === "" ||
-          batch.payments?.some((p) => p.compteur?.rg?.toLowerCase().includes(filters.rg.toLowerCase()))) &&
+          batch.payments?.some((p) => p.propriete?.rg?.toLowerCase().includes(filters.rg.toLowerCase()))) &&
         (filters.adresse === "" ||
-          batch.payments?.some((p) => p.compteur?.adresse?.toLowerCase().includes(filters.adresse.toLowerCase()))) &&
+          batch.payments?.some((p) => p.propriete?.adresse?.toLowerCase().includes(filters.adresse.toLowerCase()))) &&
         (filters.localisation === "" ||
           batch.payments?.some((p) =>
-            p.compteur?.localisation?.toLowerCase().includes(filters.localisation.toLowerCase()),
+            p.propriete?.localisation?.toLowerCase().includes(filters.localisation.toLowerCase()),
           )) &&
         (filters.typeCompteur === "" ||
           batch.payments?.some((p) => p.typeCompteur?.toLowerCase().includes(filters.typeCompteur.toLowerCase()))) &&

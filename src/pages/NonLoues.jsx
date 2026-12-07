@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react"
 import {
-  getCompteurs,
-  updateSousCompteur,
+  getProprietes,
   payBatch,
   createFacture,
   deleteFacture
@@ -23,10 +22,10 @@ import ConfirmDialog from "../components/ConfirmDialog"
 import { useToast } from "../hooks/useToast"
 import ToastContainer from "../components/ToastContainer"
 export default function NonLoues() {
-  const [compteurs, setCompteurs] = useState([])
+  const [proprietes, setProprietes] = useState([])
   const [loading, setLoading] = useState(false)
   const [showModal, setShowModal] = useState(false)
-  const [currentCompteur, setCurrentCompteur] = useState(null)
+  const [currentPropriete, setCurrentPropriete] = useState(null)
   const [form, setForm] = useState({
     numeroFacture: "",
     montant: "",
@@ -55,7 +54,7 @@ export default function NonLoues() {
     montant: ""
   })
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [compteurDetail, setCompteurDetail] = useState(null);
+  const [proprieteDetail, setProprieteDetail] = useState(null);
 
   const [moisPaiement, setMoisPaiement] = useState(new Date().getMonth() + 1)
   const [anneePaiement, setAnneePaiement] = useState(new Date().getFullYear())
@@ -75,10 +74,10 @@ export default function NonLoues() {
 
   // Regroupement d'affichage uniquement : les factures restent distinctes
   // dans les données et dans le traitement du paiement.
-  const getFacturesAffichees = (sousCompteurs = []) => {
+  const getFacturesAffichees = (compteurs = []) => {
     const facturesParCle = new Map()
 
-    sousCompteurs.flatMap((sousCompteur) => sousCompteur.factures || []).forEach((facture) => {
+    compteurs.flatMap((compteur) => compteur.factures || []).forEach((facture) => {
       const numero = facture.numeroFacture?.trim()
       const cle = numero
         ? `${numero}-${facture.mois}-${facture.annee}`
@@ -100,33 +99,31 @@ export default function NonLoues() {
   async function load() {
     setLoading(true);
     try {
-      const data = await getCompteurs(false);
+      const data = await getProprietes(false);
 
-      const processedData = data.map((c) => ({
-        id: c.id,
-        codeImmeuble: c.codeImmeuble || "",
-        codeLocal: c.codeLocal || "",
-        nomPropriete: c.nomPropriete || "",
-        rg: c.rg || "",
-        typeBien: c.typeBien || "",
-        province: c.province || "",
-        adresse: c.adresse || "",
-        quartier: c.quartier || "",
-        localisation: c.localisation || "",
-        loue: c.loue || false,
-        sousCompteurs: Array.isArray(c.sousCompteurs)
-          ? c.sousCompteurs.map((s) => ({
-            id: s.id,
-            numeroCompteur: s.numeroCompteur || "",
-            typeCompteur: s.typeCompteur || "eau",
-            numeroFacture: s.numeroFacture || null,
-            montant: s.montant || null,
-            factures: s.factures || [] // S'assurer que factures existe
+      const processedData = data.map((propriete) => ({
+        id: propriete.id,
+        codeImmeuble: propriete.codeImmeuble || "",
+        codeLocal: propriete.codeLocal || "",
+        nomPropriete: propriete.nomPropriete || "",
+        rg: propriete.rg || "",
+        typeBien: propriete.typeBien || "",
+        province: propriete.province || "",
+        adresse: propriete.adresse || "",
+        quartier: propriete.quartier || "",
+        localisation: propriete.localisation || "",
+        loue: propriete.loue || false,
+        compteurs: Array.isArray(propriete.compteurs)
+          ? propriete.compteurs.map((compteur) => ({
+            id: compteur.id,
+            numeroCompteur: compteur.numeroCompteur || "",
+            typeCompteur: compteur.typeCompteur || "eau",
+            factures: compteur.factures || []
           }))
           : []
       }));
 
-      setCompteurs(processedData);
+      setProprietes(processedData);
     } catch (err) {
       console.error('Erreur lors du chargement:', err);
       addToast(err.message, "error");
@@ -139,8 +136,8 @@ export default function NonLoues() {
     load()
   }, [])
 
-  const handleShowModal = (compteur) => {
-    setCurrentCompteur(compteur)
+  const handleShowModal = (propriete) => {
+    setCurrentPropriete(propriete)
     setForm({
       numeroFacture: "",
       montant: "",
@@ -159,7 +156,7 @@ export default function NonLoues() {
       return
     }
 
-    if (currentCompteur && currentCompteur.sousCompteurs.length === 0) {
+    if (currentPropriete && currentPropriete.compteurs.length === 0) {
       addToast("Impossible d'ajouter une facture : ce compteur n'a pas de sous-compteur", "error")
       return
     }
@@ -169,13 +166,13 @@ export default function NonLoues() {
 
       if (form.selectedCompteur === "tous") {
         const totalMontant = Number(form.montant)
-        const nb = currentCompteur.sousCompteurs.length
+        const nb = currentPropriete.compteurs.length
         if (nb === 0) return
 
         const montantParCompteur = Number((totalMontant / nb).toFixed(2))
 
         let sommeAttribuee = 0
-        const updates = currentCompteur.sousCompteurs.map((s, index) => {
+        const updates = currentPropriete.compteurs.map((compteur, index) => {
           let montantFinal = montantParCompteur
           sommeAttribuee += montantFinal
           if (index === nb - 1) {
@@ -183,14 +180,14 @@ export default function NonLoues() {
           }
 
           const factureData = {
-            sousCompteurId: s.id,
+            compteurId: compteur.id,
             numeroFacture: form.numeroFacture,
             montant: montantFinal,
             mois: parseInt(form.mois),
             annee: parseInt(form.annee)
           };
 
-          console.log('Création facture pour sous-compteur:', factureData);
+          console.log('Création facture pour compteur:', factureData);
           return createFacture(factureData);
         })
 
@@ -198,7 +195,7 @@ export default function NonLoues() {
         console.log('Résultats de la création:', results);
       } else {
         const factureData = {
-          sousCompteurId: parseInt(form.selectedCompteur),
+          compteurId: parseInt(form.selectedCompteur),
           numeroFacture: form.numeroFacture,
           montant: Number(form.montant),
           mois: parseInt(form.mois),
@@ -219,14 +216,14 @@ export default function NonLoues() {
     }
   }
 
-  const handleShowDetail = (compteur) => {
-    setCompteurDetail(compteur);
+  const handleShowDetail = (propriete) => {
+    setProprieteDetail(propriete);
     setShowDetailModal(true);
   };
 
   const handleCloseDetailModal = () => {
     setShowDetailModal(false);
-    setCompteurDetail(null);
+    setProprieteDetail(null);
   };
 
   const handleDeleteSingleFacture = async (factureId) => {
@@ -235,20 +232,20 @@ export default function NonLoues() {
       addToast("Facture supprimée avec succès", "success");
       load();
       // Recharger les détails si le modal est ouvert
-      if (compteurDetail) {
-        const updatedCompteur = compteurs.find(c => c.id === compteurDetail.id);
-        setCompteurDetail(updatedCompteur);
+      if (proprieteDetail) {
+        const updatedPropriete = proprietes.find(propriete => propriete.id === proprieteDetail.id);
+        setProprieteDetail(updatedPropriete);
       }
     } catch (err) {
       addToast(err.message, "error");
     }
   };
 
-  const totalMontant = compteurs.reduce(
-    (acc, c) => {
-      const sousCompteurs = c.sousCompteurs || [];
-      return acc + sousCompteurs.reduce((sum, s) => {
-        const factures = s.factures || [];
+  const totalMontant = proprietes.reduce(
+    (acc, propriete) => {
+      const compteurs = propriete.compteurs || [];
+      return acc + compteurs.reduce((sum, compteur) => {
+        const factures = compteur.factures || [];
         return sum + factures.reduce((factureSum, f) => factureSum + (typeof f.montant === "number" ? f.montant : 0), 0);
       }, 0);
     },
@@ -257,9 +254,9 @@ export default function NonLoues() {
 
   const handlePayBatch = async () => {
     // Récupérer toutes les factures non payées de tous les compteurs
-    const facturesAPayer = compteurs.flatMap((c) =>
-      c.sousCompteurs.flatMap((s) =>
-        (s.factures || []).filter((f) => typeof f.montant === "number" && f.montant > 0)
+    const facturesAPayer = proprietes.flatMap((propriete) =>
+      propriete.compteurs.flatMap((compteur) =>
+        (compteur.factures || []).filter((f) => typeof f.montant === "number" && f.montant > 0)
       )
     ).flat();
 
@@ -283,22 +280,22 @@ export default function NonLoues() {
   // Fonction pour regrouper les paiements par numéro de facture (comme dans le PDF)
   const getGroupedPayments = () => {
     try {
-      const allPayments = compteurs.flatMap(c => {
-        if (!c.sousCompteurs || !Array.isArray(c.sousCompteurs)) {
+      const allPayments = proprietes.flatMap(propriete => {
+        if (!propriete.compteurs || !Array.isArray(propriete.compteurs)) {
           return [];
         }
 
-        return c.sousCompteurs
-          .flatMap(s =>
-            (s.factures || []).map(f => ({
+        return propriete.compteurs
+          .flatMap(compteur =>
+            (compteur.factures || []).map(f => ({
               ...f,
-              sousCompteur: s,
-              compteur: {
-                nomPropriete: c.nomPropriete || 'N/A',
-                quartier: c.quartier || 'N/A',
-                adresse: c.adresse || '-',
-                rg: c.rg || '-',
-                codeImmeuble: c.codeImmeuble || '-'
+              compteur,
+              propriete: {
+                nomPropriete: propriete.nomPropriete || 'N/A',
+                quartier: propriete.quartier || 'N/A',
+                adresse: propriete.adresse || '-',
+                rg: propriete.rg || '-',
+                codeImmeuble: propriete.codeImmeuble || '-'
               }
             }))
           )
@@ -316,20 +313,20 @@ export default function NonLoues() {
           if (!acc[key]) {
             acc[key] = {
               ...p,
-              typeCompteur: [p.sousCompteur?.typeCompteur || 'eau'],
-              numeroCompteur: [p.sousCompteur?.numeroCompteur || ''],
+              typeCompteur: [p.compteur?.typeCompteur || 'eau'],
+              numeroCompteur: [p.compteur?.numeroCompteur || ''],
               montant: p.montant || 0,
-              nomPropriete: p.compteur?.nomPropriete || 'N/A',
-              quartier: p.compteur?.quartier || 'N/A',
-              adresse: p.compteur?.adresse || '-',
-              rg: p.compteur?.rg || '-',
-              codeImmeuble: p.compteur?.codeImmeuble || '-',
+              nomPropriete: p.propriete?.nomPropriete || 'N/A',
+              quartier: p.propriete?.quartier || 'N/A',
+              adresse: p.propriete?.adresse || '-',
+              rg: p.propriete?.rg || '-',
+              codeImmeuble: p.propriete?.codeImmeuble || '-',
               mois: p.mois,
               annee: p.annee
             };
           } else {
-            acc[key].typeCompteur.push(p.sousCompteur?.typeCompteur || 'eau');
-            acc[key].numeroCompteur.push(p.sousCompteur?.numeroCompteur || '');
+            acc[key].typeCompteur.push(p.compteur?.typeCompteur || 'eau');
+            acc[key].numeroCompteur.push(p.compteur?.numeroCompteur || '');
             acc[key].montant += p.montant || 0;
           }
           return acc;
@@ -355,12 +352,12 @@ export default function NonLoues() {
     return nomsMois[mois - 1] || 'Mois inconnu'
   }
 
-  const handleDeleteClick = (sousCompteur) => {
-    if (!sousCompteur || !sousCompteur.id) {
+  const handleDeleteClick = (compteur) => {
+    if (!compteur || !compteur.id) {
       addToast("Impossible de supprimer : sous-compteur invalide", "error");
       return;
     }
-    setItemToDelete(sousCompteur);
+    setItemToDelete(compteur);
     setShowDeleteConfirm(true);
   }
 
@@ -369,15 +366,15 @@ export default function NonLoues() {
       if (!itemToDelete) return;
 
       // Récupère le compteur parent de ce sous-compteur
-      const compteurParent = compteurs.find(c =>
-        c.sousCompteurs.some(sc => sc.id === itemToDelete.id)
+      const proprieteParent = proprietes.find(propriete =>
+        propriete.compteurs.some(compteur => compteur.id === itemToDelete.id)
       );
 
-      if (!compteurParent) return;
+      if (!proprieteParent) return;
 
-      // Supprimer toutes les factures non payées des sous-compteurs du compteur
-      const deletePromises = compteurParent.sousCompteurs.flatMap(sc =>
-        sc.factures.map(facture => deleteFacture(facture.id))
+      // Supprimer toutes les factures non payées des compteurs de la propriété
+      const deletePromises = proprieteParent.compteurs.flatMap(compteur =>
+        compteur.factures.map(facture => deleteFacture(facture.id))
       );
 
       await Promise.all(deletePromises);
@@ -418,7 +415,7 @@ export default function NonLoues() {
   }
 
   // Filtrage combiné (recherche globale + filtres individuels)
-  const filteredCompteurs = compteurs
+  const filteredProprietes = proprietes
     .filter((c) => {
       // Filtre de recherche globale (existant)
       const text = searchText.toLowerCase()
@@ -434,8 +431,8 @@ export default function NonLoues() {
         c.localisation,
       ]
       const mainMatch = mainFields.some((f) => f?.toLowerCase().includes(text))
-      const sousMatch = c.sousCompteurs?.some((s) => s.numeroCompteur.toLowerCase().includes(text))
-      const globalSearchMatch = searchText === "" || mainMatch || sousMatch
+      const compteurMatch = c.compteurs?.some((compteur) => compteur.numeroCompteur.toLowerCase().includes(text))
+      const globalSearchMatch = searchText === "" || mainMatch || compteurMatch
 
       // Filtres individuels
       const individualFiltersMatch =
@@ -448,9 +445,9 @@ export default function NonLoues() {
         (filters.typeBien === "" || c.typeBien?.toLowerCase().includes(filters.typeBien.toLowerCase())) &&
         (filters.adresse === "" || c.adresse?.toLowerCase().includes(filters.adresse.toLowerCase())) &&
         (filters.localisation === "" || c.localisation?.toLowerCase().includes(filters.localisation.toLowerCase())) &&
-        (filters.numeroCompteur === "" || c.sousCompteurs?.some(s => s.numeroCompteur.toLowerCase().includes(filters.numeroCompteur.toLowerCase()))) &&
-        (filters.numeroFacture === "" || c.sousCompteurs?.some(s => s.numeroFacture?.toLowerCase().includes(filters.numeroFacture.toLowerCase()))) &&
-        (filters.montant === "" || c.sousCompteurs?.some(s => s.montant?.toString().includes(filters.montant)))
+        (filters.numeroCompteur === "" || c.compteurs?.some(compteur => compteur.numeroCompteur.toLowerCase().includes(filters.numeroCompteur.toLowerCase()))) &&
+        (filters.numeroFacture === "" || c.compteurs?.some(compteur => compteur.factures?.some(facture => facture.numeroFacture?.toLowerCase().includes(filters.numeroFacture.toLowerCase())))) &&
+        (filters.montant === "" || c.compteurs?.some(compteur => compteur.factures?.some(facture => facture.montant?.toString().includes(filters.montant))))
 
       return globalSearchMatch && individualFiltersMatch
     })
@@ -798,7 +795,7 @@ export default function NonLoues() {
                 </tr>
               </thead>
               <tbody className="table-body-scroll">
-                {filteredCompteurs.length === 0 ? (
+                {filteredProprietes.length === 0 ? (
                   <tr>
                     <td colSpan="12" className="text-center py-5">
                       <div className="empty-state">
@@ -820,15 +817,14 @@ export default function NonLoues() {
                     </td>
                   </tr>
                 ) : (
-                  filteredCompteurs.map((c) => {
-                    const hasSousCompteurs = c.sousCompteurs && c.sousCompteurs.length > 0;
-                    const facturesAffichees = getFacturesAffichees(c.sousCompteurs);
-
+                  filteredProprietes.map((c) => {
+                    const hasCompteurs = c.compteurs && c.compteurs.length > 0;
+                    const facturesAffichees = getFacturesAffichees(c.compteurs);
 
                     // Calculer le total des factures pour ce compteur
-                    const totalFacturesCompteur = hasSousCompteurs ?
-                      c.sousCompteurs.reduce((total, sc) => {
-                        const factures = sc.factures || [];
+                    const totalFacturesCompteur = hasCompteurs ?
+                      c.compteurs.reduce((total, compteur) => {
+                        const factures = compteur.factures || [];
                         return total + factures.reduce((sum, f) => sum + (f.montant || 0), 0);
                       }, 0) : 0;
 
@@ -844,10 +840,10 @@ export default function NonLoues() {
                         {/* N° Compteur */}
                         <td>
                           <div className="compteurs-list">
-                            {hasSousCompteurs ? (
-                              c.sousCompteurs.map((sc, idx) => (
+                            {hasCompteurs ? (
+                              c.compteurs.map((compteur, idx) => (
                                 <div key={idx} className="compteur-line">
-                                  {sc.numeroCompteur} ({sc.typeCompteur})
+                                  {compteur.numeroCompteur} ({compteur.typeCompteur})
                                 </div>
                               ))
                             ) : (
@@ -859,7 +855,7 @@ export default function NonLoues() {
                         {/* N° Facture */}
                         <td>
                           <div className="factures-container">
-                            {hasSousCompteurs && facturesAffichees.length > 0 ? (
+                            {hasCompteurs && facturesAffichees.length > 0 ? (
                               facturesAffichees.map((facture) => (
                                 <div key={`${facture.numeroFacture || facture.id}-${facture.mois}-${facture.annee}`} className="facture-item">
                                   <div className="facture-numero">{facture.numeroFacture || 'N/A'}</div>
@@ -877,7 +873,7 @@ export default function NonLoues() {
                         {/* Montant */}
                         <td>
                           <div className="montants-container">
-                            {hasSousCompteurs && facturesAffichees.length > 0 ? (
+                            {hasCompteurs && facturesAffichees.length > 0 ? (
                               facturesAffichees.map((facture) => (
                                 <div key={`${facture.numeroFacture || facture.id}-${facture.mois}-${facture.annee}`} className="montant-item">
                                   <strong className="text-success" style={{ color: "#0d9488" }}>
@@ -899,22 +895,22 @@ export default function NonLoues() {
                                 size="sm"
                                 onClick={() => handleShowModal(c)}
                                 style={{ background: "linear-gradient(135deg, #22c55e 0%, #0790bdff 100%)" }}
-                                disabled={!hasSousCompteurs}
+                                disabled={!hasCompteurs}
                               >
                                 <PlusCircleFill size={16} />
                               </Button>
                             </OverlayTrigger>
 
                             {/* Afficher le bouton supprimer seulement s'il y a des factures */}
-                            {hasSousCompteurs && c.sousCompteurs.some(sc => {
-                              const factures = sc.factures || [];
+                            {hasCompteurs && c.compteurs.some(compteur => {
+                              const factures = compteur.factures || [];
                               return factures.length > 0;
                             }) && (
                                 <OverlayTrigger placement="top" overlay={<Tooltip>Supprimer toutes les factures de ce compteur</Tooltip>}>
                                   <Button
                                     variant="danger"
                                     size="sm"
-                                    onClick={() => handleDeleteClick(c.sousCompteurs[0])}
+                                    onClick={() => handleDeleteClick(c.compteurs[0])}
                                   >
                                     <TrashFill size={16} />
                                   </Button>
@@ -922,8 +918,8 @@ export default function NonLoues() {
                               )}
 
                             {/* Bouton pour voir le détail des factures */}
-                            {hasSousCompteurs && c.sousCompteurs.some(sc => {
-                              const factures = sc.factures || [];
+                            {hasCompteurs && c.compteurs.some(compteur => {
+                              const factures = compteur.factures || [];
                               return factures.length > 0;
                             }) && (
                                 <OverlayTrigger placement="top" overlay={<Tooltip>Voir le détail des factures</Tooltip>}>
@@ -960,9 +956,9 @@ export default function NonLoues() {
                   onChange={(e) => setForm({ ...form, selectedCompteur: e.target.value })}
                 >
                   <option value="tous">Tous les compteurs</option>
-                  {currentCompteur?.sousCompteurs?.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.numeroCompteur} ({s.typeCompteur})
+                  {currentPropriete?.compteurs?.map((compteur) => (
+                    <option key={compteur.id} value={compteur.id}>
+                      {compteur.numeroCompteur} ({compteur.typeCompteur})
                     </option>
                   ))}
                 </Form.Select>
@@ -1049,15 +1045,15 @@ export default function NonLoues() {
         {/* Modal de détail des factures */}
         <Modal show={showDetailModal} onHide={handleCloseDetailModal} size="lg">
           <Modal.Header closeButton style={{ background: "linear-gradient(135deg, #22c55e 0%, #0790bdff 100%)" }}>
-            <Modal.Title>Détail des factures - {compteurDetail?.nomPropriete}</Modal.Title>
+            <Modal.Title>Détail des factures - {proprieteDetail?.nomPropriete}</Modal.Title>
           </Modal.Header>
           <Modal.Body>
-            {compteurDetail && compteurDetail.sousCompteurs.map((sc, scIdx) => (
-              <div key={scIdx} className="sous-compteur-detail mb-4">
+            {proprieteDetail && proprieteDetail.compteurs.map((compteur, compteurIdx) => (
+              <div key={compteurIdx} className="sous-compteur-detail mb-4">
                 <h6 className="fw-bold">
-                  {sc.numeroCompteur} ({sc.typeCompteur})
+                  {compteur.numeroCompteur} ({compteur.typeCompteur})
                 </h6>
-                {sc.factures && sc.factures.length > 0 ? (
+                {compteur.factures && compteur.factures.length > 0 ? (
                   <div className="table-responsive">
                     <table className="table table-sm">
                       <thead>
@@ -1069,7 +1065,7 @@ export default function NonLoues() {
                         </tr>
                       </thead>
                       <tbody>
-                        {sc.factures.map((facture, fIdx) => (
+                        {compteur.factures.map((facture, fIdx) => (
                           <tr key={fIdx}>
                             <td>{facture.numeroFacture}</td>
                             <td>{getNomMois(facture.mois)} {facture.annee}</td>
@@ -1088,9 +1084,9 @@ export default function NonLoues() {
                       </tbody>
                       <tfoot>
                         <tr className="fw-bold">
-                          <td colSpan="2">Total {sc.numeroCompteur}:</td>
+                          <td colSpan="2">Total {compteur.numeroCompteur}:</td>
                           <td className="text-success">
-                            {formatMontant(sc.factures.reduce((sum, f) => sum + f.montant, 0))}
+                            {formatMontant(compteur.factures.reduce((sum, f) => sum + f.montant, 0))}
                           </td>
                           <td></td>
                         </tr>

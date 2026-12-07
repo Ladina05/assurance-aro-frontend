@@ -1,13 +1,13 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { getCompteurs } from "../services/api"
+import { getProprietes } from "../services/api"
 import { HouseFill, Search, XCircleFill, Filter } from "react-bootstrap-icons"
 import { Button } from "react-bootstrap"
 import { useToast } from "../hooks/useToast"
 import ToastContainer from "../components/ToastContainer"
 export default function Loues() {
-  const [compteurs, setCompteurs] = useState([])
+  const [proprietes, setProprietes] = useState([])
   const [searchText, setSearchText] = useState("")
   const [loading, setLoading] = useState(false)
   const { toasts, addToast, removeToast } = useToast()
@@ -29,29 +29,28 @@ export default function Loues() {
     async function load() {
       setLoading(true)
       try {
-        const data = await getCompteurs(true) // loués
+        const data = await getProprietes(true) // loués
 
-        // On garde tous les champs principaux et les sous-compteurs
-        const processedData = data.map((c) => ({
-          id: c.id,
-          codeImmeuble: c.codeImmeuble || "",
-          codeLocal: c.codeLocal || "",
-          nomPropriete: c.nomPropriete || "",
-          rg: c.rg || "",
-          typeBien: c.typeBien || "",
-          province: c.province || "",
-          adresse: c.adresse || "",
-          quartier: c.quartier || "",
-          localisation: c.localisation || "",
-          typeCompteur: c.typeCompteur || "eau",
-          sousCompteurs: c.sousCompteurs?.map((s) => ({
-            id: s.id,
-            numeroCompteur: s.numeroCompteur || "",
-            typeCompteur: s.typeCompteur || "eau",
+        // On garde tous les champs principaux et les compteurs physiques
+        const processedData = data.map((propriete) => ({
+          id: propriete.id,
+          codeImmeuble: propriete.codeImmeuble || "",
+          codeLocal: propriete.codeLocal || "",
+          nomPropriete: propriete.nomPropriete || "",
+          rg: propriete.rg || "",
+          typeBien: propriete.typeBien || "",
+          province: propriete.province || "",
+          adresse: propriete.adresse || "",
+          quartier: propriete.quartier || "",
+          localisation: propriete.localisation || "",
+          compteurs: propriete.compteurs?.map((compteur) => ({
+            id: compteur.id,
+            numeroCompteur: compteur.numeroCompteur || "",
+            typeCompteur: compteur.typeCompteur || "eau",
           })) || [],
         }))
 
-        setCompteurs(processedData)
+        setProprietes(processedData)
       } catch (err) {
         addToast(err.message, "error")
       } finally {
@@ -85,7 +84,7 @@ export default function Loues() {
   }
 
   // Filtrage combiné (recherche globale + filtres individuels)
-  const filteredCompteurs = compteurs
+  const filteredCompteurs = proprietes
     .filter((c) => {
       // Filtre de recherche globale (existant)
       const text = searchText.toLowerCase()
@@ -101,8 +100,8 @@ export default function Loues() {
         c.localisation,
       ]
       const mainMatch = mainFields.some((f) => f?.toLowerCase().includes(text))
-      const sousMatch = c.sousCompteurs?.some((s) => s.numeroCompteur.toLowerCase().includes(text))
-      const globalSearchMatch = searchText === "" || mainMatch || sousMatch
+      const compteurMatch = c.compteurs?.some((compteur) => compteur.numeroCompteur.toLowerCase().includes(text))
+      const globalSearchMatch = searchText === "" || mainMatch || compteurMatch
 
       // Filtres individuels
       const individualFiltersMatch =
@@ -115,7 +114,7 @@ export default function Loues() {
         (filters.typeBien === "" || c.typeBien?.toLowerCase().includes(filters.typeBien.toLowerCase())) &&
         (filters.adresse === "" || c.adresse?.toLowerCase().includes(filters.adresse.toLowerCase())) &&
         (filters.localisation === "" || c.localisation?.toLowerCase().includes(filters.localisation.toLowerCase())) &&
-        (filters.numeroCompteur === "" || c.sousCompteurs?.some(s => s.numeroCompteur.toLowerCase().includes(filters.numeroCompteur.toLowerCase())))
+        (filters.numeroCompteur === "" || c.compteurs?.some(compteur => compteur.numeroCompteur.toLowerCase().includes(filters.numeroCompteur.toLowerCase())))
 
       return globalSearchMatch && individualFiltersMatch
     })
@@ -361,10 +360,10 @@ export default function Loues() {
                       <td>{c.localisation}</td>
                       <td>
                         <div className="compteurs-list">
-                          {c.sousCompteurs && c.sousCompteurs.length > 0 ? (
-                            c.sousCompteurs.map((s) => (
-                              <span key={s.id} className={`compteur-badge ${s.typeCompteur}`}>
-                                {s.numeroCompteur}({s.typeCompteur})
+                          {c.compteurs && c.compteurs.length > 0 ? (
+                            c.compteurs.map((compteur) => (
+                              <span key={compteur.id} className={`compteur-badge ${compteur.typeCompteur}`}>
+                                {compteur.numeroCompteur}({compteur.typeCompteur})
                               </span>
                             ))
                           ) : (

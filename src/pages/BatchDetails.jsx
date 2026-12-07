@@ -139,14 +139,14 @@ export default function BatchDetails() {
   // Fonction pour regrouper par quartier
   const getPaymentsGroupesParQuartier = () => {
     const paiementsTries = [...groupedPayments].sort((a, b) => {
-      const q1 = a.compteur?.quartier?.toLowerCase() || ''
-      const q2 = b.compteur?.quartier?.toLowerCase() || ''
+      const q1 = a.propriete?.quartier?.toLowerCase() || ''
+      const q2 = b.propriete?.quartier?.toLowerCase() || ''
       return q1.localeCompare(q2)
     })
 
     const groupes = {}
     paiementsTries.forEach(p => {
-      const quartier = p.compteur?.quartier || 'Non défini'
+      const quartier = p.propriete?.quartier || 'Non défini'
       if (!groupes[quartier]) {
         groupes[quartier] = []
       }
@@ -358,14 +358,14 @@ export default function BatchDetails() {
   // Fonction pour regrouper par propriété (remplace l'ancienne fonction par quartier)
   const getPaymentsGroupesParPropriete = () => {
     const paiementsTries = [...groupedPayments].sort((a, b) => {
-      const prop1 = a.compteur?.nomPropriete?.toLowerCase() || ''
-      const prop2 = b.compteur?.nomPropriete?.toLowerCase() || ''
+      const prop1 = a.propriete?.nomPropriete?.toLowerCase() || ''
+      const prop2 = b.propriete?.nomPropriete?.toLowerCase() || ''
       return prop1.localeCompare(prop2)
     })
 
     const groupes = {}
     paiementsTries.forEach(p => {
-      const propriete = p.compteur?.nomPropriete || 'Non défini'
+      const propriete = p.propriete?.nomPropriete || 'Non défini'
       if (!groupes[propriete]) {
         groupes[propriete] = []
       }
@@ -390,13 +390,13 @@ export default function BatchDetails() {
     .filter((p) => {
       const text = searchText.toLowerCase()
       const mainFields = [
-        p.compteur?.codeImmeuble,
-        p.compteur?.province,
-        p.compteur?.quartier,
-        p.compteur?.nomPropriete,
-        p.compteur?.rg,
-        p.compteur?.adresse,
-        p.compteur?.localisation,
+        p.propriete?.codeImmeuble,
+        p.propriete?.province,
+        p.propriete?.quartier,
+        p.propriete?.nomPropriete,
+        p.propriete?.rg,
+        p.propriete?.adresse,
+        p.propriete?.localisation,
         p.typeCompteur.join(" / "),
         p.numeroCompteur.join(" / "),
         p.numeroFacture,
@@ -406,13 +406,13 @@ export default function BatchDetails() {
       const globalSearchMatch = searchText === "" || mainMatch
 
       const individualFiltersMatch =
-        (filters.codeImmeuble === "" || p.compteur?.codeImmeuble?.toLowerCase().includes(filters.codeImmeuble.toLowerCase())) &&
-        (filters.province === "" || p.compteur?.province?.toLowerCase().includes(filters.province.toLowerCase())) &&
-        (filters.quartier === "" || p.compteur?.quartier?.toLowerCase().includes(filters.quartier.toLowerCase())) &&
-        (filters.nomPropriete === "" || p.compteur?.nomPropriete?.toLowerCase().includes(filters.nomPropriete.toLowerCase())) &&
-        (filters.rg === "" || p.compteur?.rg?.toLowerCase().includes(filters.rg.toLowerCase())) &&
-        (filters.adresse === "" || p.compteur?.adresse?.toLowerCase().includes(filters.adresse.toLowerCase())) &&
-        (filters.localisation === "" || p.compteur?.localisation?.toLowerCase().includes(filters.localisation.toLowerCase())) &&
+        (filters.codeImmeuble === "" || p.propriete?.codeImmeuble?.toLowerCase().includes(filters.codeImmeuble.toLowerCase())) &&
+        (filters.province === "" || p.propriete?.province?.toLowerCase().includes(filters.province.toLowerCase())) &&
+        (filters.quartier === "" || p.propriete?.quartier?.toLowerCase().includes(filters.quartier.toLowerCase())) &&
+        (filters.nomPropriete === "" || p.propriete?.nomPropriete?.toLowerCase().includes(filters.nomPropriete.toLowerCase())) &&
+        (filters.rg === "" || p.propriete?.rg?.toLowerCase().includes(filters.rg.toLowerCase())) &&
+        (filters.adresse === "" || p.propriete?.adresse?.toLowerCase().includes(filters.adresse.toLowerCase())) &&
+        (filters.localisation === "" || p.propriete?.localisation?.toLowerCase().includes(filters.localisation.toLowerCase())) &&
         (filters.typeCompteur === "" || p.typeCompteur.some(tc => tc.toLowerCase().includes(filters.typeCompteur.toLowerCase()))) &&
         (filters.numeroCompteur === "" || p.numeroCompteur.some(nc => nc.toLowerCase().includes(filters.numeroCompteur.toLowerCase()))) &&
         (filters.numeroFacture === "" || p.numeroFacture?.toLowerCase().includes(filters.numeroFacture.toLowerCase())) &&
@@ -727,8 +727,8 @@ export default function BatchDetails() {
                             <td>
                               <strong>{propriete}</strong>
                             </td>
-                            <td>{p.compteur?.localisation || '-'}</td>
-                            <td>{p.compteur?.rg || '-'}</td>
+                            <td>{p.propriete?.localisation || '-'}</td>
+                            <td>{p.propriete?.rg || '-'}</td>
                             <td>
                               <span className="type-badge">
                                 {p.typeCompteur.join(' / ')}
@@ -1179,14 +1179,14 @@ export default function BatchDetails() {
                   filteredPayments.map((p) => (
                     <tr key={p.id}>
                       <td>
-                        <strong>{p.compteur?.codeImmeuble ?? "-"}</strong>
+                        <strong>{p.propriete?.codeImmeuble ?? "-"}</strong>
                       </td>
-                      <td>{p.compteur?.province ?? "-"}</td>
-                      <td>{p.compteur?.quartier ?? "-"}</td>
-                      <td>{p.compteur?.nomPropriete ?? "-"}</td>
-                      <td>{p.compteur?.rg ?? "-"}</td>
-                      <td>{p.compteur?.adresse ?? "-"}</td>
-                      <td>{p.compteur?.localisation ?? "-"}</td>
+                      <td>{p.propriete?.province ?? "-"}</td>
+                      <td>{p.propriete?.quartier ?? "-"}</td>
+                      <td>{p.propriete?.nomPropriete ?? "-"}</td>
+                      <td>{p.propriete?.rg ?? "-"}</td>
+                      <td>{p.propriete?.adresse ?? "-"}</td>
+                      <td>{p.propriete?.localisation ?? "-"}</td>
                       <td>
                         <span className={`badge-type`}>{p.typeCompteur.join(" / ")}</span>
                       </td>
