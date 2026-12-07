@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { getCompteurs, createCompteur, updateCompteur, deleteCompteur } from "../services/api"
+import { getProprietes, createPropriete, updatePropriete, deletePropriete } from "../services/api"
 import { Modal, Button, Form, Alert, OverlayTrigger, Tooltip } from "react-bootstrap"
 import {
   PlusCircleFill,
@@ -21,14 +21,14 @@ import 'jspdf-autotable'
 import ExcelJS from 'exceljs';
 
 export default function AllCompteurs() {
-  const [compteurs, setCompteurs] = useState([])
+  const [proprietes, setProprietes] = useState([])
   const [loading, setLoading] = useState(false)
   const [showModal, setShowModal] = useState(false)
-  const [editingCompteur, setEditingCompteur] = useState(null)
+  const [editingPropriete, setEditingPropriete] = useState(null)
   const [error, setError] = useState("")
   const [searchText, setSearchText] = useState("")
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [compteurToDelete, setCompteurToDelete] = useState(null)
+  const [proprieteToDelete, setProprieteToDelete] = useState(null)
   const { toasts, addToast, removeToast } = useToast()
   const [showFilters, setShowFilters] = useState(false)
 
@@ -58,14 +58,14 @@ export default function AllCompteurs() {
     quartier: "",
     localisation: "",
     loue: false,
-    sousCompteurs: [{ numeroCompteur: "", typeCompteur: "eau" }],
+    compteurs: [{ numeroCompteur: "", typeCompteur: "eau" }],
   });
 
   async function load() {
     setLoading(true)
     try {
-      const data = await getCompteurs()
-      setCompteurs(data)
+      const data = await getProprietes()
+      setProprietes(data)
     } catch (err) {
       addToast(err.message, "error")
     } finally {
@@ -77,26 +77,26 @@ export default function AllCompteurs() {
     load()
   }, [])
 
-  const handleShowModal = (compteur = null) => {
-    setEditingCompteur(compteur);
+  const handleShowModal = (propriete = null) => {
+    setEditingPropriete(propriete);
 
-    if (compteur) {
+    if (propriete) {
       // Mode modification
       setForm({
-        codeImmeuble: compteur.codeImmeuble || "",
-        codeLocal: compteur.codeLocal || "",
-        nomPropriete: compteur.nomPropriete || "",
-        rg: compteur.rg || "",
-        typeBien: compteur.typeBien || "",
-        province: compteur.province || "",
-        adresse: compteur.adresse || "",
-        quartier: compteur.quartier || "",
-        localisation: compteur.localisation || "",
-        loue: compteur.loue || false,
-        sousCompteurs:
-          compteur.sousCompteurs?.map((sc) => ({
-            numeroCompteur: sc.numeroCompteur || "",
-            typeCompteur: sc.typeCompteur || "eau",
+        codeImmeuble: propriete.codeImmeuble || "",
+        codeLocal: propriete.codeLocal || "",
+        nomPropriete: propriete.nomPropriete || "",
+        rg: propriete.rg || "",
+        typeBien: propriete.typeBien || "",
+        province: propriete.province || "",
+        adresse: propriete.adresse || "",
+        quartier: propriete.quartier || "",
+        localisation: propriete.localisation || "",
+        loue: propriete.loue || false,
+        compteurs:
+          propriete.compteurs?.map((compteur) => ({
+            numeroCompteur: compteur.numeroCompteur || "",
+            typeCompteur: compteur.typeCompteur || "eau",
           })) || [{ numeroCompteur: "", typeCompteur: "eau" }],
       });
     } else {
@@ -112,7 +112,7 @@ export default function AllCompteurs() {
         quartier: "",
         localisation: "",
         loue: false,
-        sousCompteurs: [{ numeroCompteur: "", typeCompteur: "eau" }],
+        compteurs: [{ numeroCompteur: "", typeCompteur: "eau" }],
       });
     }
 
@@ -122,34 +122,34 @@ export default function AllCompteurs() {
 
   const handleCloseModal = () => setShowModal(false);
 
-  const handleAddSousCompteur = () => {
+  const handleAddCompteur = () => {
     setForm({
       ...form,
-      sousCompteurs: [
-        ...form.sousCompteurs,
+      compteurs: [
+        ...form.compteurs,
         { numeroCompteur: "", typeCompteur: "eau" },
       ],
     });
   };
 
-  const handleChangeSousCompteur = (index, key, value) => {
-    const scs = [...form.sousCompteurs];
+  const handleChangeCompteur = (index, key, value) => {
+    const compteurs = [...form.compteurs];
 
-    if (typeof scs[index] !== "object" || scs[index] === null) {
-      scs[index] = { numeroCompteur: "", typeCompteur: "eau" };
+    if (typeof compteurs[index] !== "object" || compteurs[index] === null) {
+      compteurs[index] = { numeroCompteur: "", typeCompteur: "eau" };
     }
 
-    scs[index][key] = value;
-    setForm({ ...form, sousCompteurs: scs });
+    compteurs[index][key] = value;
+    setForm({ ...form, compteurs });
   };
 
-  const handleRemoveSousCompteur = (index) => {
-    const scs = form.sousCompteurs.filter((_, i) => i !== index);
-    setForm({ ...form, sousCompteurs: scs });
+  const handleRemoveCompteur = (index) => {
+    const compteurs = form.compteurs.filter((_, i) => i !== index);
+    setForm({ ...form, compteurs });
   };
 
   const handleSubmit = async () => {
-    // Vérification des champs principaux (sans les sous-compteurs)
+    // Vérification des champs principaux (sans les compteurs physiques)
     if (
       !form.nomPropriete ||
       !form.rg ||
@@ -162,11 +162,11 @@ export default function AllCompteurs() {
       return;
     }
 
-    const hasIncompleteSousCompteurs = form.sousCompteurs.some(
-      (sc) => (sc.numeroCompteur && !sc.typeCompteur) || (!sc.numeroCompteur && sc.typeCompteur)
+    const hasIncompleteCompteurs = form.compteurs.some(
+      (compteur) => (compteur.numeroCompteur && !compteur.typeCompteur) || (!compteur.numeroCompteur && compteur.typeCompteur)
     );
 
-    if (hasIncompleteSousCompteurs) {
+    if (hasIncompleteCompteurs) {
       setError("Si vous ajoutez un sous-compteur, le numéro et le type sont obligatoires.");
       return;
     }
@@ -174,19 +174,19 @@ export default function AllCompteurs() {
     try {
       const payload = {
         ...form,
-        sousCompteurs: form.sousCompteurs
-          .filter(sc => sc.numeroCompteur && sc.typeCompteur)
-          .map((sc) => ({
-            numeroCompteur: sc.numeroCompteur,
-            typeCompteur: sc.typeCompteur,
+        compteurs: form.compteurs
+          .filter(compteur => compteur.numeroCompteur && compteur.typeCompteur)
+          .map((compteur) => ({
+            numeroCompteur: compteur.numeroCompteur,
+            typeCompteur: compteur.typeCompteur,
           })),
       };
 
-      if (editingCompteur) {
-        await updateCompteur(editingCompteur.id, payload);
+      if (editingPropriete) {
+        await updatePropriete(editingPropriete.id, payload);
         addToast("Compteur modifié avec succès", "success");
       } else {
-        await createCompteur(payload);
+        await createPropriete(payload);
         addToast("Compteur ajouté avec succès", "success");
       }
 
@@ -197,21 +197,21 @@ export default function AllCompteurs() {
     }
   };
 
-  const handleDeleteClick = (c) => {
-    setCompteurToDelete(c);
+  const handleDeleteClick = (propriete) => {
+    setProprieteToDelete(propriete);
     setShowDeleteConfirm(true);
   };
 
   const handleDeleteConfirm = async () => {
     try {
-      await deleteCompteur(compteurToDelete.id);
+      await deletePropriete(proprieteToDelete.id);
       addToast("Compteur supprimé avec succès", "success");
       load();
     } catch (err) {
       addToast(err.message, "error");
     } finally {
       setShowDeleteConfirm(false);
-      setCompteurToDelete(null);
+      setProprieteToDelete(null);
     }
   };
 
@@ -240,41 +240,40 @@ export default function AllCompteurs() {
   }
 
   // Filtrage combiné
-  const filteredCompteurs = compteurs
-    .filter((c) => {
+  const filteredProprietes = proprietes
+    .filter((propriete) => {
       // Filtre de recherche globale (existant)
       const text = searchText.toLowerCase()
       const mainFields = [
-        c.codeImmeuble,
-        c.codeLocal,
-        c.nomPropriete,
-        c.rg,
-        c.typeBien,
-        c.province,
-        c.adresse,
-        c.quartier,
-        c.localisation,
-        c.typeCompteur,
+        propriete.codeImmeuble,
+        propriete.codeLocal,
+        propriete.nomPropriete,
+        propriete.rg,
+        propriete.typeBien,
+        propriete.province,
+        propriete.adresse,
+        propriete.quartier,
+        propriete.localisation,
       ]
       const mainMatch = mainFields.some((f) => f?.toLowerCase().includes(text))
-      const sousMatch = c.sousCompteurs?.some((s) => s.numeroCompteur.toLowerCase().includes(text))
-      const globalSearchMatch = searchText === "" || mainMatch || sousMatch
+      const compteurMatch = propriete.compteurs?.some((compteur) => compteur.numeroCompteur.toLowerCase().includes(text))
+      const globalSearchMatch = searchText === "" || mainMatch || compteurMatch
 
       // Filtres individuels
       const individualFiltersMatch =
-        (filters.codeImmeuble === "" || c.codeImmeuble?.toLowerCase().includes(filters.codeImmeuble.toLowerCase())) &&
-        (filters.codeLocal === "" || c.codeLocal?.toLowerCase().includes(filters.codeLocal.toLowerCase())) &&
-        (filters.province === "" || c.province?.toLowerCase().includes(filters.province.toLowerCase())) &&
-        (filters.quartier === "" || c.quartier?.toLowerCase().includes(filters.quartier.toLowerCase())) &&
-        (filters.nomPropriete === "" || c.nomPropriete?.toLowerCase().includes(filters.nomPropriete.toLowerCase())) &&
-        (filters.rg === "" || c.rg?.toLowerCase().includes(filters.rg.toLowerCase())) &&
-        (filters.typeBien === "" || c.typeBien?.toLowerCase().includes(filters.typeBien.toLowerCase())) &&
-        (filters.adresse === "" || c.adresse?.toLowerCase().includes(filters.adresse.toLowerCase())) &&
-        (filters.localisation === "" || c.localisation?.toLowerCase().includes(filters.localisation.toLowerCase())) &&
-        (filters.numeroCompteur === "" || c.sousCompteurs?.some(s => s.numeroCompteur.toLowerCase().includes(filters.numeroCompteur.toLowerCase()))) &&
+        (filters.codeImmeuble === "" || propriete.codeImmeuble?.toLowerCase().includes(filters.codeImmeuble.toLowerCase())) &&
+        (filters.codeLocal === "" || propriete.codeLocal?.toLowerCase().includes(filters.codeLocal.toLowerCase())) &&
+        (filters.province === "" || propriete.province?.toLowerCase().includes(filters.province.toLowerCase())) &&
+        (filters.quartier === "" || propriete.quartier?.toLowerCase().includes(filters.quartier.toLowerCase())) &&
+        (filters.nomPropriete === "" || propriete.nomPropriete?.toLowerCase().includes(filters.nomPropriete.toLowerCase())) &&
+        (filters.rg === "" || propriete.rg?.toLowerCase().includes(filters.rg.toLowerCase())) &&
+        (filters.typeBien === "" || propriete.typeBien?.toLowerCase().includes(filters.typeBien.toLowerCase())) &&
+        (filters.adresse === "" || propriete.adresse?.toLowerCase().includes(filters.adresse.toLowerCase())) &&
+        (filters.localisation === "" || propriete.localisation?.toLowerCase().includes(filters.localisation.toLowerCase())) &&
+        (filters.numeroCompteur === "" || propriete.compteurs?.some(compteur => compteur.numeroCompteur.toLowerCase().includes(filters.numeroCompteur.toLowerCase()))) &&
         (filters.loue === "" ||
-          (filters.loue === "loue" && c.loue) ||
-          (filters.loue === "libre" && !c.loue))
+          (filters.loue === "loue" && propriete.loue) ||
+          (filters.loue === "libre" && !propriete.loue))
 
       return globalSearchMatch && individualFiltersMatch
     })
@@ -296,7 +295,7 @@ export default function AllCompteurs() {
       doc.setFontSize(16)
       doc.text('LISTE DES COMPTEURS', 148.5, 15, { align: 'center' })
       doc.setFontSize(10)
-      doc.text(`Généré le ${new Date().toLocaleDateString('fr-FR')} - ${filteredCompteurs.length} compteurs`, 148.5, 22, { align: 'center' })
+      doc.text(`Généré le ${new Date().toLocaleDateString('fr-FR')} - ${filteredProprietes.length} compteurs`, 148.5, 22, { align: 'center' })
 
       // En-têtes du tableau avec largeurs ajustées
       const headers = ['Code Immeuble', 'Code Local', 'Province', 'Quartier', 'Propriété', 'RG', 'Type', 'Adresse', 'Localisation', 'Statut']
@@ -324,7 +323,7 @@ export default function AllCompteurs() {
       doc.setFont(undefined, 'normal')
       doc.setFontSize(8) // Taille de police plus petite
 
-      filteredCompteurs.forEach((compteur, rowIndex) => {
+      filteredProprietes.forEach((propriete, rowIndex) => {
         yPosition += 9
 
         // Vérifier si on besoin d'une nouvelle page
@@ -354,16 +353,16 @@ export default function AllCompteurs() {
         xPosition = 3
 
         const rowData = [
-          compteur.codeImmeuble || '-',
-          compteur.codeLocal || '-',
-          compteur.province || '-',
-          compteur.quartier || '-',
-          compteur.nomPropriete || '-',
-          compteur.rg || '-',
-          compteur.typeBien || '-',
-          compteur.adresse || '-',
-          compteur.localisation || '-',
-          compteur.loue ? 'Occupé' : 'Libre'
+          propriete.codeImmeuble || '-',
+          propriete.codeLocal || '-',
+          propriete.province || '-',
+          propriete.quartier || '-',
+          propriete.nomPropriete || '-',
+          propriete.rg || '-',
+          propriete.typeBien || '-',
+          propriete.adresse || '-',
+          propriete.localisation || '-',
+          propriete.loue ? 'Occupé' : 'Libre'
         ]
 
         // Dessiner les bordures et le texte - TOUS CENTRÉS
@@ -413,18 +412,18 @@ export default function AllCompteurs() {
     ];
 
     // Ajouter les données
-    const data = filteredCompteurs.map(c => ({
-      codeImmeuble: c.codeImmeuble || '',
-      codeLocal: c.codeLocal || '',
-      province: c.province || '',
-      quartier: c.quartier || '',
-      nomPropriete: c.nomPropriete || '',
-      rg: c.rg || '',
-      typeBien: c.typeBien || '',
-      adresse: c.adresse || '',
-      localisation: c.localisation || '',
-      statut: c.loue ? 'Occupé' : 'Libre',
-      compteurs: c.sousCompteurs?.map(sc => `${sc.numeroCompteur} (${sc.typeCompteur})`).join(', ') || ''
+    const data = filteredProprietes.map(propriete => ({
+      codeImmeuble: propriete.codeImmeuble || '',
+      codeLocal: propriete.codeLocal || '',
+      province: propriete.province || '',
+      quartier: propriete.quartier || '',
+      nomPropriete: propriete.nomPropriete || '',
+      rg: propriete.rg || '',
+      typeBien: propriete.typeBien || '',
+      adresse: propriete.adresse || '',
+      localisation: propriete.localisation || '',
+      statut: propriete.loue ? 'Occupé' : 'Libre',
+      compteurs: propriete.compteurs?.map(compteur => `${compteur.numeroCompteur} (${compteur.typeCompteur})`).join(', ') || ''
     }));
 
     worksheet.addRows(data);
@@ -478,7 +477,7 @@ export default function AllCompteurs() {
         onHide={() => setShowDeleteConfirm(false)}
         onConfirm={handleDeleteConfirm}
         title="Supprimer le compteur"
-        message={`Voulez-vous supprimer le compteur "${compteurToDelete?.nomPropriete}" et ses sous-compteurs et factures ? L'historique des paiements déjà effectués sera conservé.`}
+        message={`Voulez-vous supprimer le compteur "${proprieteToDelete?.nomPropriete}" et ses sous-compteurs et factures ? L'historique des paiements déjà effectués sera conservé.`}
         confirmText="Supprimer"
         cancelText="Annuler"
         variant="danger"
@@ -714,7 +713,7 @@ export default function AllCompteurs() {
                 </tr>
               </thead>
               <tbody className="scrollable-tbody">
-                {filteredCompteurs.length === 0 ? (
+                {filteredProprietes.length === 0 ? (
                   <tr>
                     <td colSpan="11" className="text-center py-5">
                       <div className="empty-state">
@@ -736,30 +735,30 @@ export default function AllCompteurs() {
                     </td>
                   </tr>
                 ) : (
-                  filteredCompteurs.map((c) => (
-                    <tr key={c.id}>
+                  filteredProprietes.map((propriete) => (
+                    <tr key={propriete.id}>
                       <td>
-                        <strong>{c.codeImmeuble}</strong>
+                        <strong>{propriete.codeImmeuble}</strong>
                       </td>
                       <td>
-                        <strong>{c.codeLocal}</strong>
+                        <strong>{propriete.codeLocal}</strong>
                       </td>
-                      <td>{c.province}</td>
-                      <td>{c.quartier}</td>
-                      <td>{c.nomPropriete}</td>
-                      <td>{c.rg}</td>
+                      <td>{propriete.province}</td>
+                      <td>{propriete.quartier}</td>
+                      <td>{propriete.nomPropriete}</td>
+                      <td>{propriete.rg}</td>
                       <td>
-                        <span className={`badge-type ${c.typeBien}`}>{c.typeBien}</span>
+                        <span className={`badge-type ${propriete.typeBien}`}>{propriete.typeBien}</span>
                       </td>
-                      <td>{c.adresse}</td>
-                      <td>{c.localisation}</td>
+                      <td>{propriete.adresse}</td>
+                      <td>{propriete.localisation}</td>
                       <td>
                         <div className="compteurs-list">
-                          {c.sousCompteurs && c.sousCompteurs.length > 0 ? (
-                            c.sousCompteurs.map((sc) => (
-                              <div key={sc.id} className="d-flex align-items-center mb-1">
-                                <span className="compteur-badge me-2">{sc.numeroCompteur}</span>
-                                <span className={`badge-type ${sc.typeCompteur}`}>{sc.typeCompteur}</span>
+                          {propriete.compteurs && propriete.compteurs.length > 0 ? (
+                            propriete.compteurs.map((compteur) => (
+                              <div key={compteur.id} className="d-flex align-items-center mb-1">
+                                <span className="compteur-badge me-2">{compteur.numeroCompteur}</span>
+                                <span className={`badge-type ${compteur.typeCompteur}`}>{compteur.typeCompteur}</span>
                               </div>
                             ))
                           ) : (
@@ -768,19 +767,19 @@ export default function AllCompteurs() {
                         </div>
                       </td>
                       <td>
-                        <span className={`badge-status ${c.loue ? "loue" : "libre"}`}>
-                          {c.loue ? "occupé" : "libre"}
+                        <span className={`badge-status ${propriete.loue ? "loue" : "libre"}`}>
+                          {propriete.loue ? "occupé" : "libre"}
                         </span>
                       </td>
                       <td>
                         <div className="action-buttons">
                           <OverlayTrigger placement="top" overlay={<Tooltip>Modifier</Tooltip>}>
-                            <Button variant="warning" size="sm" onClick={() => handleShowModal(c)}>
+                            <Button variant="warning" size="sm" onClick={() => handleShowModal(propriete)}>
                               <PencilSquare size={16} />
                             </Button>
                           </OverlayTrigger>
                           <OverlayTrigger placement="top" overlay={<Tooltip>Supprimer</Tooltip>}>
-                            <Button variant="danger" size="sm" onClick={() => handleDeleteClick(c)}>
+                            <Button variant="danger" size="sm" onClick={() => handleDeleteClick(propriete)}>
                               <TrashFill size={16} />
                             </Button>
                           </OverlayTrigger>
@@ -796,7 +795,7 @@ export default function AllCompteurs() {
 
         <Modal show={showModal} onHide={handleCloseModal} size="lg">
           <Modal.Header closeButton style={{ background: "linear-gradient(135deg, #22c55e 0%, #0790bdff 100%)" }}>
-            <Modal.Title>{editingCompteur ? "Modifier le compteur" : "Ajouter un compteur"}</Modal.Title>
+            <Modal.Title>{editingPropriete ? "Modifier le compteur" : "Ajouter un compteur"}</Modal.Title>
           </Modal.Header>
           <Modal.Body>
             {error && <Alert variant="danger">{error}</Alert>}
@@ -894,30 +893,30 @@ export default function AllCompteurs() {
               </div>
 
               <Form.Label>N° Compteur *</Form.Label>
-              {form.sousCompteurs.map((sc, index) => (
+              {form.compteurs.map((compteur, index) => (
                 <div key={index} className="d-flex gap-2 mb-2">
                   <Form.Control
                     type="text"
                     placeholder="Numéro du compteur"
-                    value={sc.numeroCompteur}
-                    onChange={(e) => handleChangeSousCompteur(index, "numeroCompteur", e.target.value)}
+                    value={compteur.numeroCompteur}
+                    onChange={(e) => handleChangeCompteur(index, "numeroCompteur", e.target.value)}
                   />
                   <Form.Select
-                    value={sc.typeCompteur}
-                    onChange={(e) => handleChangeSousCompteur(index, "typeCompteur", e.target.value)}
+                    value={compteur.typeCompteur}
+                    onChange={(e) => handleChangeCompteur(index, "typeCompteur", e.target.value)}
                   >
                     <option value="eau">Eau</option>
                     <option value="électricité">Électricité</option>
                   </Form.Select>
                   <Button
                     variant="danger"
-                    onClick={() => handleRemoveSousCompteur(index)}
+                    onClick={() => handleRemoveCompteur(index)}
                   >
                     <XCircleFill />
                   </Button>
                 </div>
               ))}
-              <Button variant="secondary" onClick={handleAddSousCompteur}>
+              <Button variant="secondary" onClick={handleAddCompteur}>
                 Ajouter un sous-compteur
               </Button>
             </Form>
@@ -929,7 +928,7 @@ export default function AllCompteurs() {
             <Button variant="primary" onClick={handleSubmit}
               style={{ background: "linear-gradient(135deg, #22c55e 0%, #0790bdff 100%)" }}
             >
-              {editingCompteur ? "Modifier" : "Ajouter"}
+              {editingPropriete ? "Modifier" : "Ajouter"}
             </Button>
           </Modal.Footer>
         </Modal>

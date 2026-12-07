@@ -41,11 +41,25 @@ const authFetch = async (url, options = {}) => {
   return response.json();
 };
 
-export async function getCompteurs(loue) {
-  const url = new URL(`${API_BASE}/compteurs`);
+export async function getProprietes(loue) {
+  const url = new URL(`${API_BASE}/proprietes`);
   if (loue !== undefined) url.searchParams.set('loue', loue ? 'true' : 'false');
 
   return authFetch(url.toString());
+}
+
+export async function createPropriete(payload) {
+  return authFetch(`${API_BASE}/proprietes`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function updatePropriete(id, payload) {
+  return authFetch(`${API_BASE}/proprietes/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload)
+  });
 }
 
 export async function createCompteur(payload) {
@@ -57,22 +71,6 @@ export async function createCompteur(payload) {
 
 export async function updateCompteur(id, payload) {
   return authFetch(`${API_BASE}/compteurs/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(payload)
-  });
-}
-
-// ⚡ CRUD Sous-compteurs
-export async function createSousCompteur(payload) {
-  return authFetch(`${API_BASE}/souscompteurs`, {
-    method: 'POST',
-    body: JSON.stringify(payload)
-  });
-}
-
-export async function updateSousCompteur(id, payload) {
-  // Cette fonction peut être conservée pour d'autres mises à jour si nécessaire
-  return authFetch(`${API_BASE}/souscompteurs/${id}`, {
     method: 'PUT',
     body: JSON.stringify(payload)
   });
@@ -93,8 +91,8 @@ export async function deleteFacture(id) {
 }
 
 // Supprimer un compteur
-export async function deleteCompteur(id) {
-  return authFetch(`${API_BASE}/compteurs/${id}`, {
+export async function deletePropriete(id) {
+  return authFetch(`${API_BASE}/proprietes/${id}`, {
     method: 'DELETE'
   });
 }
