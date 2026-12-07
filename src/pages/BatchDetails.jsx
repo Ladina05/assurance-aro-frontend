@@ -384,6 +384,9 @@ export default function BatchDetails() {
     })
   }
 
+  const getUniteConsommation = (typeCompteur) =>
+    String(typeCompteur || "").toLowerCase().includes("eau") ? "m³" : "kWh"
+
   // Fonction pour regrouper par propriété (remplace l'ancienne fonction par quartier)
   const getPaymentsGroupesParPropriete = () => {
     const paiementsTries = [...groupedPayments].sort((a, b) => {
@@ -1179,7 +1182,7 @@ export default function BatchDetails() {
                   <th>Période</th>
                   <th>Type Compteur</th>
                   <th>N°Compteur</th>
-                  <th>Consommation (kWh)</th>
+                  <th>Consommation</th>
                   <th>Montant (Ar)</th>
                 </tr>
               </thead>
@@ -1249,7 +1252,7 @@ export default function BatchDetails() {
                               <div key={compteur.id} className="ligne-compteur-facture">
                                 {compteur.consommationKwh == null
                                   ? '-'
-                                  : `${Number(compteur.consommationKwh).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} kWh`}
+                                  : `${Number(compteur.consommationKwh).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${getUniteConsommation(compteur.typeCompteur)}`}
                               </div>
                             )) : <div className="ligne-compteur-facture">-</div>}
                           </div>
