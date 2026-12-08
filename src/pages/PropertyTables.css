@@ -1,0 +1,177 @@
+.property-table-wrapper {
+  max-height: min(72vh, 760px);
+  overflow: auto;
+  border: 1px solid #e3ebe5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(20, 83, 45, 0.08);
+  scrollbar-color: #a7cbb2 #f1f5f2;
+  scrollbar-width: thin;
+}
+
+.property-table {
+  min-width: 1000px;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  --bs-table-bg: transparent;
+  --bs-table-color: #334155;
+  --bs-table-border-color: #edf2ee;
+}
+
+.property-table > :not(caption) > * > * {
+  padding: 0.85rem 1rem;
+  vertical-align: middle;
+}
+
+.property-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  white-space: nowrap;
+  color: #fff;
+  background: linear-gradient(120deg, #166534, #059669);
+  border: 0;
+  box-shadow: inset 0 -1px rgba(255, 255, 255, 0.18);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.property-table tbody tr > * {
+  border-bottom: 1px solid #edf2ee;
+  transition: background-color 140ms ease;
+}
+
+.property-table tbody tr:nth-child(even) > * {
+  background-color: #f8fbf9;
+}
+
+.property-table tbody tr:hover > * {
+  background-color: #edf8f0;
+}
+
+.property-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.property-table .compteurs-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.property-table .compteur-badge {
+  white-space: nowrap;
+}
+
+.property-table .action-buttons {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 768px) {
+  .property-table-wrapper {
+    max-height: 68vh;
+    border-radius: 0;
+  }
+
+  .property-table > :not(caption) > * > * {
+    padding: 0.7rem 0.75rem;
+  }
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table-wrapper,
+body[data-active-page="loues"] .page-container .property-table-wrapper {
+  height: auto !important;
+  display: block !important;
+  overflow: auto !important;
+  background: #fff !important;
+  backdrop-filter: none;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table,
+body[data-active-page="loues"] .page-container .property-table {
+  display: table !important;
+  height: auto !important;
+  min-width: 1000px !important;
+  table-layout: auto !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table {
+  min-width: 1200px !important;
+  table-layout: fixed !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(1) {
+  width: 8% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(2) {
+  width: 7% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(3),
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(4) {
+  width: 7.5% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(5) {
+  width: 8% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(6) {
+  width: 9.5% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(7) {
+  width: 7% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(8) {
+  width: 12% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(9) {
+  width: 7% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(10) {
+  width: 13% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(11) {
+  width: 5.5% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tr > :nth-child(12) {
+  width: 8% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table td[colspan] {
+  width: 100% !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table thead th,
+body[data-active-page="loues"] .page-container .property-table thead th {
+  color: #fff !important;
+  background: linear-gradient(120deg, #166534, #059669) !important;
+  border: 0 !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tbody tr > *,
+body[data-active-page="loues"] .page-container .property-table tbody tr > * {
+  background: #fff !important;
+  border-bottom: 1px solid #edf2ee !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tbody tr:nth-child(even) > *,
+body[data-active-page="loues"] .page-container .property-table tbody tr:nth-child(even) > * {
+  background: #f8fbf9 !important;
+}
+
+body[data-active-page="all-compteurs"] .page-container .property-table tbody tr:hover > *,
+body[data-active-page="loues"] .page-container .property-table tbody tr:hover > * {
+  background: #edf8f0 !important;
+}

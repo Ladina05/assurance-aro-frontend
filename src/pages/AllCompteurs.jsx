@@ -16,6 +16,7 @@ import {
 import ConfirmDialog from "../components/ConfirmDialog"
 import { useToast } from "../hooks/useToast"
 import ToastContainer from "../components/ToastContainer"
+import "./PropertyTables.css"
 import jsPDF from 'jspdf'
 import 'jspdf-autotable'
 import ExcelJS from 'exceljs';
@@ -167,7 +168,7 @@ export default function AllCompteurs() {
     );
 
     if (hasIncompleteCompteurs) {
-      setError("Si vous ajoutez un sous-compteur, le numéro et le type sont obligatoires.");
+      setError("Si vous ajoutez un compteur, son numéro et son type sont obligatoires.");
       return;
     }
 
@@ -184,10 +185,10 @@ export default function AllCompteurs() {
 
       if (editingPropriete) {
         await updatePropriete(editingPropriete.id, payload);
-        addToast("Compteur modifié avec succès", "success");
+        addToast("Propriété modifiée avec succès", "success");
       } else {
         await createPropriete(payload);
-        addToast("Compteur ajouté avec succès", "success");
+        addToast("Propriété ajoutée avec succès", "success");
       }
 
       load();
@@ -205,7 +206,7 @@ export default function AllCompteurs() {
   const handleDeleteConfirm = async () => {
     try {
       await deletePropriete(proprieteToDelete.id);
-      addToast("Compteur supprimé avec succès", "success");
+      addToast("Propriété supprimée avec succès", "success");
       load();
     } catch (err) {
       addToast(err.message, "error");
@@ -293,9 +294,9 @@ export default function AllCompteurs() {
 
       // Titre
       doc.setFontSize(16)
-      doc.text('LISTE DES COMPTEURS', 148.5, 15, { align: 'center' })
+      doc.text('LISTE DES PROPRIÉTÉS', 148.5, 15, { align: 'center' })
       doc.setFontSize(10)
-      doc.text(`Généré le ${new Date().toLocaleDateString('fr-FR')} - ${filteredProprietes.length} compteurs`, 148.5, 22, { align: 'center' })
+      doc.text(`Généré le ${new Date().toLocaleDateString('fr-FR')} - ${filteredProprietes.length} propriétés`, 148.5, 22, { align: 'center' })
 
       // En-têtes du tableau avec largeurs ajustées
       const headers = ['Code Immeuble', 'Code Local', 'Province', 'Quartier', 'Propriété', 'RG', 'Type', 'Adresse', 'Localisation', 'Statut']
@@ -384,7 +385,7 @@ export default function AllCompteurs() {
         })
       })
 
-      doc.save(`compteurs_${new Date().toISOString().split('T')[0]}.pdf`)
+      doc.save(`proprietes_${new Date().toISOString().split('T')[0]}.pdf`)
       addToast("PDF téléchargé avec succès", "success")
     } catch (error) {
       console.error('Erreur génération PDF:', error)
@@ -394,7 +395,7 @@ export default function AllCompteurs() {
 
   const downloadExcel = async () => {
     const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Compteurs');
+    const worksheet = workbook.addWorksheet('Propriétés');
 
     // Définir les en-têtes
     worksheet.columns = [
@@ -462,7 +463,7 @@ export default function AllCompteurs() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `compteurs_${new Date().toISOString().split('T')[0]}.xlsx`;
+    link.download = `proprietes_${new Date().toISOString().split('T')[0]}.xlsx`;
     link.click();
     URL.revokeObjectURL(url);
 
@@ -476,8 +477,8 @@ export default function AllCompteurs() {
         show={showDeleteConfirm}
         onHide={() => setShowDeleteConfirm(false)}
         onConfirm={handleDeleteConfirm}
-        title="Supprimer le compteur"
-        message={`Voulez-vous supprimer le compteur "${proprieteToDelete?.nomPropriete}" et ses sous-compteurs et factures ? L'historique des paiements déjà effectués sera conservé.`}
+        title="Supprimer la propriété"
+        message={`Voulez-vous supprimer la propriété "${proprieteToDelete?.nomPropriete}" ainsi que ses compteurs et leurs factures ? L'historique des paiements déjà effectués sera conservé.`}
         confirmText="Supprimer"
         cancelText="Annuler"
         variant="danger"
@@ -490,14 +491,14 @@ export default function AllCompteurs() {
               <Grid3x3GapFill size={28} />
             </div>
             <div>
-              <h2 className="page-title">Tous les compteurs</h2>
-              <p className="page-subtitle">Gérez l'ensemble de vos compteurs</p>
+              <h2 className="page-title">Toutes les propriétés</h2>
+              <p className="page-subtitle">Gérez vos propriétés et leurs compteurs</p>
             </div>
           </div>
           <div className="header-actions">
             <Button variant="primary" onClick={() => handleShowModal()} className="btn-add">
               <PlusCircleFill size={20} />
-              Ajouter un compteur
+              Ajouter une propriété
             </Button>
             <br /><br />
             <OverlayTrigger placement="top" overlay={<Tooltip>Télécharger en excel</Tooltip>}>
@@ -691,11 +692,11 @@ export default function AllCompteurs() {
         {loading ? (
           <div className="loading-state">
             <div className="spinner-border text-success" />
-            <p>Chargement des compteurs...</p>
+            <p>Chargement des propriétés...</p>
           </div>
         ) : (
-          <div className="table-wrapper">
-            <table className="table table-striped-custom">
+          <div className="table-wrapper property-table-wrapper">
+            <table className="table table-striped-custom property-table">
               <thead>
                 <tr>
                   <th>Code Immeuble</th>
@@ -707,7 +708,7 @@ export default function AllCompteurs() {
                   <th>Type Bien</th>
                   <th>Adresse</th>
                   <th>Localisation</th>
-                  <th>Compteurs</th>
+                  <th>Compteurs associés</th>
                   <th>Loué</th>
                   <th>Actions</th>
                 </tr>
@@ -715,10 +716,10 @@ export default function AllCompteurs() {
               <tbody className="scrollable-tbody">
                 {filteredProprietes.length === 0 ? (
                   <tr>
-                    <td colSpan="11" className="text-center py-5">
+                    <td colSpan="12" className="text-center py-5">
                       <div className="empty-state">
                         <Grid3x3GapFill size={48} className="text-muted mb-3" />
-                        <p className="text-muted">Aucun compteur trouvé</p>
+                        <p className="text-muted">Aucune propriété trouvée</p>
                         {(searchText || hasActiveFilters) && (
                           <Button
                             variant="outline-primary"
@@ -795,7 +796,7 @@ export default function AllCompteurs() {
 
         <Modal show={showModal} onHide={handleCloseModal} size="lg">
           <Modal.Header closeButton style={{ background: "linear-gradient(135deg, #22c55e 0%, #0790bdff 100%)" }}>
-            <Modal.Title>{editingPropriete ? "Modifier le compteur" : "Ajouter un compteur"}</Modal.Title>
+            <Modal.Title>{editingPropriete ? "Modifier la propriété" : "Ajouter une propriété"}</Modal.Title>
           </Modal.Header>
           <Modal.Body>
             {error && <Alert variant="danger">{error}</Alert>}
@@ -821,7 +822,7 @@ export default function AllCompteurs() {
                 </div>
                 <div className="col-md-6">
                   <Form.Group className="mb-3">
-                    <Form.Label>Nom Propriété *</Form.Label>
+                    <Form.Label>Nom de la propriété *</Form.Label>
                     <Form.Control
                       value={form.nomPropriete}
                       onChange={(e) => setForm({ ...form, nomPropriete: e.target.value })}
@@ -892,7 +893,7 @@ export default function AllCompteurs() {
                 </div>
               </div>
 
-              <Form.Label>N° Compteur *</Form.Label>
+              <Form.Label>Compteurs associés *</Form.Label>
               {form.compteurs.map((compteur, index) => (
                 <div key={index} className="d-flex gap-2 mb-2">
                   <Form.Control
@@ -917,7 +918,7 @@ export default function AllCompteurs() {
                 </div>
               ))}
               <Button variant="secondary" onClick={handleAddCompteur}>
-                Ajouter un sous-compteur
+                Ajouter un compteur
               </Button>
             </Form>
           </Modal.Body>

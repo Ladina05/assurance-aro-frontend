@@ -117,6 +117,16 @@ export async function getBatchDetails(id) {
   return authFetch(`${API_BASE}/payment-batches/${id}`);
 }
 
+export async function getAuditLogs(filters = {}) {
+  const url = new URL(`${API_BASE}/audit-logs`);
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      url.searchParams.set(key, value);
+    }
+  });
+  return authFetch(url.toString());
+}
+
 // Téléchargement PDF du batch
 export async function downloadBatchPdf(batchId) {
   const token = getAuthToken();

@@ -229,7 +229,7 @@ export default function NonLoues() {
     }
 
     if (currentPropriete && currentPropriete.compteurs.length === 0) {
-      addToast("Impossible d'ajouter une facture : ce compteur n'a pas de sous-compteur", "error")
+      addToast("Impossible d'ajouter une facture : cette propriété ne possède aucun compteur associé.", "error")
       return
     }
 
@@ -450,7 +450,7 @@ export default function NonLoues() {
 
   const handleDeleteClick = (compteur) => {
     if (!compteur || !compteur.id) {
-      addToast("Impossible de supprimer : sous-compteur invalide", "error");
+      addToast("Impossible de supprimer : compteur invalide", "error");
       return;
     }
     setItemToDelete(compteur);
@@ -461,7 +461,7 @@ export default function NonLoues() {
     try {
       if (!itemToDelete) return;
 
-      // Récupère le compteur parent de ce sous-compteur
+      // Récupère la propriété associée à ce compteur.
       const proprieteParent = proprietes.find(propriete =>
         propriete.compteurs.some(compteur => compteur.id === itemToDelete.id)
       );
@@ -475,7 +475,7 @@ export default function NonLoues() {
 
       await Promise.all(deletePromises);
 
-      addToast("Toutes les factures de ce compteur ont été supprimées", "success");
+      addToast("Toutes les factures de cette propriété ont été supprimées", "success");
       load();
     } catch (err) {
       addToast(err.message, "error");
@@ -569,8 +569,8 @@ export default function NonLoues() {
         show={showDeleteConfirm}
         onHide={() => setShowDeleteConfirm(false)}
         onConfirm={handleDelete}
-        title="Supprimer la facture"
-        message="Êtes-vous sûr de vouloir supprimer cette facture et son montant ?"
+        title="Supprimer les factures de la propriété"
+        message="Êtes-vous sûr de vouloir supprimer toutes les factures impayées de cette propriété et les montants associés ?"
         confirmText="Supprimer"
         cancelText="Annuler"
         variant="danger"
@@ -648,8 +648,8 @@ export default function NonLoues() {
               <HouseSlashFill size={28} />
             </div>
             <div>
-              <h2 className="page-title">Compteurs libres</h2>
-              <p className="page-subtitle">Gérer les compteurs libres et leurs factures</p>
+              <h2 className="page-title">Propriétés libres</h2>
+              <p className="page-subtitle">Gérer les propriétés libres et leurs factures</p>
             </div>
           </div>
           <div className="total-card">
@@ -880,7 +880,7 @@ export default function NonLoues() {
         {loading ? (
           <div className="loading-state">
             <div className="spinner-border text-success" />
-            <p>Chargement des compteurs...</p>
+            <p>Chargement des propriétés...</p>
           </div>
         ) : (
           <div className="table-wrapper">
@@ -892,7 +892,7 @@ export default function NonLoues() {
                   <th>Quartier</th>
                   <th>Propriété</th>
                   <th>RG</th>
-                  <th>N° Compteur</th>
+                  <th>Compteurs associés</th>
                   <th>N° Facture</th>
                   <th>Consommation</th>
                   <th>Montant (Ar)</th>
@@ -905,7 +905,7 @@ export default function NonLoues() {
                     <td colSpan="10" className="text-center py-5">
                       <div className="empty-state">
                         <HouseSlashFill size={48} className="text-muted mb-3" />
-                        <p className="text-muted">Aucun compteur libre trouvé</p>
+                        <p className="text-muted">Aucune propriété libre trouvée</p>
                         {(searchText || hasActiveFilters) && (
                           <Button
                             variant="outline-primary"
@@ -1044,7 +1044,7 @@ export default function NonLoues() {
                               const factures = compteur.factures || [];
                               return factures.length > 0;
                             }) && (
-                                <OverlayTrigger placement="top" overlay={<Tooltip>Supprimer toutes les factures de ce compteur</Tooltip>}>
+                                <OverlayTrigger placement="top" overlay={<Tooltip>Supprimer toutes les factures impayées de cette propriété</Tooltip>}>
                                   <Button
                                     variant="danger"
                                     size="sm"
@@ -1083,7 +1083,7 @@ export default function NonLoues() {
 
         <Modal show={showModal} onHide={handleCloseModal}>
           <Modal.Header closeButton style={{ background: "linear-gradient(135deg, #22c55e 0%, #0790bdff 100%)" }}>
-            <Modal.Title>Ajouter N° Facture / Montant</Modal.Title>
+            <Modal.Title>Ajouter une facture</Modal.Title>
           </Modal.Header>
           <Modal.Body>
             <Form>

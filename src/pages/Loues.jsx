@@ -6,6 +6,7 @@ import { HouseFill, Search, XCircleFill, Filter } from "react-bootstrap-icons"
 import { Button } from "react-bootstrap"
 import { useToast } from "../hooks/useToast"
 import ToastContainer from "../components/ToastContainer"
+import "./PropertyTables.css"
 export default function Loues() {
   const [proprietes, setProprietes] = useState([])
   const [searchText, setSearchText] = useState("")
@@ -136,13 +137,13 @@ export default function Loues() {
               <HouseFill size={28} />
             </div>
             <div>
-              <h2 className="page-title">Compteurs loués</h2>
-              <p className="page-subtitle">Liste des compteurs actuellement loués</p>
+              <h2 className="page-title">Propriétés louées</h2>
+              <p className="page-subtitle">Liste des propriétés actuellement louées</p>
             </div>
           </div>
           <div className="stats-badge">
             <span className="stats-number">{filteredCompteurs.length}</span>
-            <span className="stats-label">Compteurs</span>
+            <span className="stats-label">Propriétés</span>
           </div>
         </div>
 
@@ -309,11 +310,11 @@ export default function Loues() {
         {loading ? (
           <div className="loading-state">
             <div className="spinner-border text-success" />
-            <p>Chargement des compteurs...</p>
+            <p>Chargement des propriétés...</p>
           </div>
         ) : (
-          <div className="table-wrapper">
-            <table className="table">
+          <div className="table-wrapper property-table-wrapper">
+            <table className="table property-table">
               <thead>
                 <tr>
                   <th>Code Immeuble</th>
@@ -323,16 +324,16 @@ export default function Loues() {
                   <th>Propriété</th>
                   <th>RG</th>
                   <th>Localisation</th>
-                  <th>N° Compteurs</th>
+                  <th>Compteurs associés</th>
                 </tr>
               </thead>
               <tbody className="scrollable-tbody">
                 {filteredCompteurs.length === 0 ? (
                   <tr>
-                    <td colSpan="9" className="text-center py-5">
+                    <td colSpan="8" className="text-center py-5">
                       <div className="empty-state">
                         <HouseFill size={48} className="text-muted mb-3" />
-                        <p className="text-muted">Aucun compteur loué trouvé</p>
+                        <p className="text-muted">Aucune propriété louée trouvée</p>
                         {(searchText || hasActiveFilters) && (
                           <Button
                             variant="outline-primary"

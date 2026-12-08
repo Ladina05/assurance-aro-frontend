@@ -21,7 +21,7 @@ export default function Evolution() {
 
   const handleFiltrer = async () => {
     if (!rg.trim() || !annee.trim()) {
-      addToast("Veuillez remplir le RG du compteur et l'année", "warning")
+      addToast("Veuillez remplir le RG de la propriété et l'année", "warning")
       return
     }
 
@@ -29,7 +29,7 @@ export default function Evolution() {
     try {
       const data = await getStatistiquesEvolution(rg.trim(), annee.trim())
       setStatistiques(data)
-      addToast(`Statistiques chargées pour le compteur RG ${rg} - ${annee}`, "success")
+      addToast(`Statistiques chargées pour la propriété RG ${rg} - ${annee}`, "success")
     } catch (err) {
       addToast(err.message, "error")
       setStatistiques(null)
@@ -154,7 +154,7 @@ export default function Evolution() {
             </div>
             <div>
               <h2 className="page-title">Évolution des paiements</h2>
-              <p className="page-subtitle">Suivez l'évolution des paiements de factures par compteur et par année</p>
+              <p className="page-subtitle">Suivez l'évolution des paiements de factures par propriété et par année</p>
             </div>
           </div>
         </div>
@@ -165,11 +165,11 @@ export default function Evolution() {
             <div className="form-group">
               <label className="form-label">
                 <Search size={16} />
-                RG du compteur
+                RG de la propriété
               </label>
               <input
                 type="text"
-                placeholder="Entrez le RG du compteur..."
+                placeholder="Entrez le RG de la propriété..."
                 value={rg}
                 onChange={(e) => setRg(e.target.value)}
                 className="form-input"
@@ -217,7 +217,7 @@ export default function Evolution() {
             {/* En-tête des résultats */}
             <div className="results-header">
               <div className="compteur-info">
-                <h3>Compteur RG: {statistiques.propriete.rg}</h3>
+                <h3>Propriété — RG : {statistiques.propriete.rg}</h3>
                 <p>
                   {statistiques.propriete.nomPropriete && `${statistiques.propriete.nomPropriete} - `}
                   {statistiques.propriete.quartier} • {statistiques.propriete.localisation}
@@ -342,7 +342,7 @@ export default function Evolution() {
             <BarChart size={64} className="text-muted mb-4" />
             <h3 className="empty-title">Aucune statistique affichée</h3>
             <p className="empty-subtitle">
-              Veuillez saisir le RG d'un compteur et une année, puis cliquer sur "Filtrer" pour voir l'évolution des paiements.
+              Veuillez saisir le RG d'une propriété et une année, puis cliquer sur "Filtrer" pour voir l'évolution des paiements.
             </p>
           </div>
         )}
