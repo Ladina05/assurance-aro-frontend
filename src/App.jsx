@@ -16,7 +16,8 @@ import Profile from "./pages/Profile"
 import ForgotPassword from "./pages/ForgotPassword"
 import ResetPassword from "./pages/ResetPassword"
 import Evolution from "./pages/Evolution"
-import { HouseFill, Grid3x3GapFill, HouseSlashFill, ClockHistory, PersonCircle, Camera, BarChart } from "react-bootstrap-icons"
+import AuditLogs from "./pages/AuditLogs"
+import { HouseFill, Grid3x3GapFill, HouseSlashFill, ClockHistory, PersonCircle, Camera, BarChart, JournalText } from "react-bootstrap-icons"
 import ProfilePictureModal from "./components/ProfilePictureModal"
 import { uploadProfilePicture, deleteProfilePicture } from "./services/api"
 import { useToast } from "./hooks/useToast"
@@ -41,6 +42,8 @@ export default function App() {
             ? "historique"
             : location.pathname === "/evolution"
               ? "evolution"
+              : location.pathname === "/admin/audit-logs"
+                ? "audit-logs"
               : "default"
 
   useEffect(() => {
@@ -81,11 +84,14 @@ export default function App() {
 
   const navItems = [
     { path: "/", label: "Accueil", icon: <HouseFill size={20} /> },
-    { path: "/all-compteurs", label: "Tous", icon: <Grid3x3GapFill size={20} /> },
-    { path: "/loues", label: "Loués", icon: <HouseFill size={20} /> },
+    { path: "/all-compteurs", label: "Propriétés", icon: <Grid3x3GapFill size={20} /> },
+    { path: "/loues", label: "Louées", icon: <HouseFill size={20} /> },
     { path: "/non-loues", label: "Libres", icon: <HouseSlashFill size={20} /> },
     { path: "/historique", label: "Historique", icon: <ClockHistory size={20} /> },
     { path: "/evolution", label: "Évolution", icon: <BarChart size={20} /> },
+    ...(user?.role === "ADMIN"
+      ? [{ path: "/admin/audit-logs", label: "Actions", icon: <JournalText size={20} /> }]
+      : []),
   ]
 
   return (
@@ -251,6 +257,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Evolution />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/audit-logs"
+            element={
+              <ProtectedRoute requiredRoles={["ADMIN"]}>
+                <AuditLogs />
               </ProtectedRoute>
             }
           />

@@ -2764,6 +2764,78 @@
   }
 }
 
+@scope (body[data-active-page="audit-logs"]) {
+  .audit-page {
+    max-width: 1600px;
+    margin: 24px auto;
+    padding: 28px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  }
+
+  .audit-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .audit-table-wrapper {
+    max-height: 65vh;
+    overflow: auto;
+  }
+
+  .audit-table-wrapper thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f8f9fa;
+  }
+
+  .audit-snapshot {
+    max-width: 420px;
+    max-height: 220px;
+    overflow: auto;
+    padding: 8px;
+    border-radius: 4px;
+    background: #f5f6f7;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .audit-snapshot-field {
+    display: block;
+  }
+
+  .audit-changed-field {
+    color: #e60000;
+    font-weight: 900;
+  }
+
+  .audit-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0 8px;
+  }
+
+  @media (max-width: 768px) {
+    .audit-page {
+      margin: 12px;
+      padding: 16px;
+    }
+
+    .audit-pagination {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+}
+
 /* Source : src/pages/NonLoues.jsx — isolé pour préserver le rendu de la route. */
 @scope (body[data-active-page="non-loues"]) {
 .custom-payment-modal {
