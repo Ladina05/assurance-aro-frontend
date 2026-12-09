@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { Grid3x3GapFill, HouseFill, HouseSlashFill, ClockHistory, BarChart, CurrencyDollar, Calendar, Filter } from "react-bootstrap-icons"
-import { useState, useEffect } from "react"
+import { useCallback, useState, useEffect } from "react"
 import { getStatistiquesGeneral } from "../services/api"
 import { useToast } from "../hooks/useToast"
 import ToastContainer from "../components/ToastContainer"
@@ -54,22 +54,22 @@ export default function Home() {
     },
   ]
 
-  useEffect(() => {
-    loadStatistiques()
-  }, [annee])
-
-  const loadStatistiques = async () => {
+  const loadStatistiques = useCallback(async () => {
     setLoading(true)
     try {
       const data = await getStatistiquesGeneral(annee)
       setStatistiques(data)
-    } catch (err) {
+    } catch {
       addToast("Erreur lors du chargement des statistiques", "error")
       setStatistiques(null)
     } finally {
       setLoading(false)
     }
-  }
+  }, [annee, addToast])
+
+  useEffect(() => {
+    loadStatistiques()
+  }, [loadStatistiques])
 
   const handleFiltrer = (e) => {
     e.preventDefault()
@@ -260,7 +260,7 @@ export default function Home() {
                 {/* Histogramme */}
                 <div className="histogram-section">
                   <div className="css-bars-chart">
-                    {statistiques.statistiques.map((stat, index) => {
+                    {statistiques.statistiques.map((stat) => {
                       const hauteurPourcentage = maxMontant > 0 ? (stat.montant / maxMontant) * 100 : 0
 
                       return (

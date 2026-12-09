@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { getProprietes, createPropriete, updatePropriete, deletePropriete } from "../services/api"
 import { Modal, Button, Form, Alert, OverlayTrigger, Tooltip } from "react-bootstrap"
 import {
@@ -62,7 +62,7 @@ export default function AllCompteurs() {
     compteurs: [{ numeroCompteur: "", typeCompteur: "eau" }],
   });
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true)
     try {
       const data = await getProprietes()
@@ -72,11 +72,11 @@ export default function AllCompteurs() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [addToast])
 
   useEffect(() => {
     load()
-  }, [])
+  }, [load])
 
   const handleShowModal = (propriete = null) => {
     setEditingPropriete(propriete);
@@ -324,7 +324,7 @@ export default function AllCompteurs() {
       doc.setFont(undefined, 'normal')
       doc.setFontSize(8) // Taille de police plus petite
 
-      filteredProprietes.forEach((propriete, rowIndex) => {
+      filteredProprietes.forEach((propriete) => {
         yPosition += 9
 
         // Vérifier si on besoin d'une nouvelle page

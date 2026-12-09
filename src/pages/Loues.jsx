@@ -59,7 +59,7 @@ export default function Loues() {
       }
     }
     load()
-  }, [])
+  }, [addToast])
 
   // Gestion des filtres individuels
   const handleFilterChange = (filterName, value) => {

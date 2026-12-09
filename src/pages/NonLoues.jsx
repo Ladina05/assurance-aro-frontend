@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   getProprietes,
   payBatch,
@@ -29,7 +29,7 @@ export default function NonLoues() {
   const [form, setForm] = useState({
     numeroFacture: "",
     montant: "",
-    selectedCompteur: "tous",
+    selectedCompteur: "",
     mois: (new Date().getMonth() + 1).toString(), // Convertir en string pour le select
     annee: new Date().getFullYear().toString() // Convertir en string pour l'input
   });
@@ -167,7 +167,7 @@ export default function NonLoues() {
     })
   }
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getProprietes(false);
@@ -201,18 +201,18 @@ export default function NonLoues() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [addToast])
 
   useEffect(() => {
     load()
-  }, [])
+  }, [load])
 
   const handleShowModal = (propriete) => {
     setCurrentPropriete(propriete)
     setForm({
       numeroFacture: "",
       montant: "",
-      selectedCompteur: "tous",
+      selectedCompteur: propriete.compteurs?.[0]?.id?.toString() || "",
       consommationsKwh: {},
       mois: (new Date().getMonth() + 1).toString(),
       annee: new Date().getFullYear().toString()
@@ -1093,7 +1093,6 @@ export default function NonLoues() {
                   value={form.selectedCompteur}
                   onChange={(e) => setForm({ ...form, selectedCompteur: e.target.value })}
                 >
-                  <option value="tous">Tous les compteurs</option>
                   {currentPropriete?.compteurs?.map((compteur) => (
                     <option key={compteur.id} value={compteur.id}>
                       {compteur.numeroCompteur} ({compteur.typeCompteur})

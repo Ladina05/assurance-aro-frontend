@@ -16,11 +16,26 @@ const entityLabels = {
   LOT_PAIEMENT: "Lot de paiement",
   DOCUMENT_LOT: "Document de paiement",
   UTILISATEUR: "Utilisateur",
-  PHOTO_PROFIL: "Photo de profil",
+}
+
+const propertyActionSummaries = {
+  CREATE: "Création de la propriété",
+  UPDATE: "Modification de la propriété",
+  DELETE: "Suppression de la propriété",
 }
 
 function formatDate(value) {
   return new Date(value).toLocaleString("fr-FR")
+}
+
+function getSummaryLabel(log) {
+  if (log.entity === "PROPRIETE") {
+    const rg = log.after?.rg || log.before?.rg
+    const actionSummary = propertyActionSummaries[log.action]
+    if (rg && actionSummary) return `${actionSummary} — RG ${rg}`
+  }
+
+  return log.summary
 }
 
 function formatSnapshot(value) {
@@ -213,7 +228,7 @@ export default function AuditLogs() {
                 </td>
                 <td>{actionLabels[log.action] || log.action}</td>
                 <td>{getElementLabel(log)}</td>
-                <td>{log.summary}</td>
+                <td>{getSummaryLabel(log)}</td>
                 <td>
                   {(log.before || log.after) && (
                     <details>

@@ -89,7 +89,7 @@ export default function App() {
     { path: "/non-loues", label: "Libres", icon: <HouseSlashFill size={20} /> },
     { path: "/historique", label: "Historique", icon: <ClockHistory size={20} /> },
     { path: "/evolution", label: "Évolution", icon: <BarChart size={20} /> },
-    ...(user?.role === "ADMIN"
+    ...(user
       ? [{ path: "/admin/audit-logs", label: "Actions", icon: <JournalText size={20} /> }]
       : []),
   ]
@@ -263,7 +263,7 @@ export default function App() {
           <Route
             path="/admin/audit-logs"
             element={
-              <ProtectedRoute requiredRoles={["ADMIN"]}>
+              <ProtectedRoute>
                 <AuditLogs />
               </ProtectedRoute>
             }
