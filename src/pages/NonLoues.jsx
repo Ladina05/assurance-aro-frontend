@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   getProprietes,
   payBatch,
@@ -167,7 +167,7 @@ export default function NonLoues() {
     })
   }
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getProprietes(false);
@@ -201,11 +201,11 @@ export default function NonLoues() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [addToast])
 
   useEffect(() => {
     load()
-  }, [])
+  }, [load])
 
   const handleShowModal = (propriete) => {
     setCurrentPropriete(propriete)

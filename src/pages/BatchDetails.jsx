@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useRef } from "react"
+import React, { useCallback, useRef } from "react"
 import { useEffect, useState } from "react"
 import { useParams, Link } from "react-router-dom"
 import {
@@ -83,14 +83,14 @@ export default function BatchDetails() {
     return nomsMois[mois - 1] || 'Mois inconnu'
   }
 
-  const fetchBatchDetails = async () => {
+  const fetchBatchDetails = useCallback(async () => {
     try {
       const data = await getBatchDetails(id)
       setBatch(data)
     } catch (err) {
       addToast(err.message, "error")
     }
-  }
+  }, [id, addToast])
 
   // Fonction pour gérer le téléchargement avec confirmation
   const handleDownloadWithConfirm = () => {
@@ -134,26 +134,6 @@ export default function BatchDetails() {
       maximumFractionDigits: 2,
       useGrouping: true
     }).replace(/\u202F/g, ' ')
-  }
-
-  // Fonction pour regrouper par quartier
-  const getPaymentsGroupesParQuartier = () => {
-    const paiementsTries = [...groupedPayments].sort((a, b) => {
-      const q1 = a.propriete?.quartier?.toLowerCase() || ''
-      const q2 = b.propriete?.quartier?.toLowerCase() || ''
-      return q1.localeCompare(q2)
-    })
-
-    const groupes = {}
-    paiementsTries.forEach(p => {
-      const quartier = p.propriete?.quartier || 'Non défini'
-      if (!groupes[quartier]) {
-        groupes[quartier] = []
-      }
-      groupes[quartier].push(p)
-    })
-
-    return groupes
   }
 
   const handleUploadCheque = async (e) => {
@@ -216,24 +196,6 @@ export default function BatchDetails() {
     }
   }
 
-  // CORRECTION : Renommer la fonction pour éviter le conflit
-  const handleDownloadBatchPdf = async () => {
-    try {
-      const blob = await downloadBatchPdf(id)
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = `paiement_batch_${id}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      window.URL.revokeObjectURL(url)
-      addToast("PDF téléchargé avec succès", "success")
-    } catch (err) {
-      addToast(err.message, "error")
-    }
-  }
-
   const handleDeleteCheque = async () => {
     setShowDeleteModalcheque(true)
   }
@@ -280,7 +242,7 @@ export default function BatchDetails() {
       const url = window.URL.createObjectURL(blob)
       setChequePdfUrl(url)
       setShowChequePreview(true)
-    } catch (err) {
+    } catch {
       addToast("Erreur lors du chargement du chèque", "error")
     }
   }
@@ -291,7 +253,7 @@ export default function BatchDetails() {
       const url = window.URL.createObjectURL(blob)
       setRecuPdfUrl(url)
       setShowRecuPreview(true)
-    } catch (err) {
+    } catch {
       addToast("Erreur lors du chargement du reçu", "error")
     }
   }
@@ -466,7 +428,7 @@ export default function BatchDetails() {
       }
     }
     load()
-  }, [id])
+  }, [fetchBatchDetails, addToast])
 
   const hasActiveFilters = Object.values(filters).some(filter => filter !== "")
 
@@ -837,7 +799,7 @@ export default function BatchDetails() {
 
           <div className="details-title-section">
             <h2 className="details-title">Détails du paiement {formatPeriodePaiement(batch)}</h2>
-            {/* MODIFICATION : Utiliser handleDownloadWithConfirm au lieu de handleDownloadBatchPdf */}
+            {/* Téléchargement du PDF avec confirmation */}
             <button onClick={handleDownloadWithConfirm} className="btn btn-success" style={{ background: "#0d9488" }}>
               <FileEarmarkPdfFill size={18} />
               Télécharger le reçu PDF

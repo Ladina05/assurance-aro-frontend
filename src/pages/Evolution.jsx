@@ -52,11 +52,6 @@ export default function Evolution() {
   const [exportLoading, setExportLoading] = useState({ excel: false, pdf: false })
   const { toasts, addToast, removeToast } = useToast()
 
-  const nomsMois = [
-    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
-  ]
-
   useEffect(() => {
     let active = true
     getEvolutionCounterOptions()

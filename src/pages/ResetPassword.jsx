@@ -42,7 +42,7 @@ export default function ResetPassword() {
     }
 
     verifyToken()
-  }, [token])
+  }, [token, addToast])
 
   async function handleSubmit(e) {
     e.preventDefault()

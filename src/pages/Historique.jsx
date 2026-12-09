@@ -37,11 +37,9 @@ const matchesSearch = (value, query) =>
   normalizeSearchValue(value).toLocaleLowerCase().includes(normalizeSearchValue(query).toLocaleLowerCase())
 
 export default function Historique() {
-  const [batches, setBatches] = useState([])
   const [batchesWithDetails, setBatchesWithDetails] = useState([])
   const [loading, setLoading] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [showDownloadConfirm, setShowDownloadConfirm] = useState(false)
   const [batchToDelete, setBatchToDelete] = useState(null)
   const { toasts, addToast, removeToast } = useToast()
   const [searchText, setSearchText] = useState("")
@@ -76,8 +74,6 @@ export default function Historique() {
       setLoading(true)
       try {
         const data = await getBatches()
-        setBatches(data)
-
         const batchesDetails = await Promise.all(
           data.map(async (batch) => {
             try {
@@ -103,7 +99,7 @@ export default function Historique() {
       }
     }
     load()
-  }, [])
+  }, [addToast])
 
   const handleDeleteClick = (batch) => {
     setBatchToDelete(batch)
@@ -113,7 +109,6 @@ export default function Historique() {
   const handleDeleteConfirm = async () => {
     try {
       await deleteBatch(batchToDelete.id)
-      setBatches((prev) => prev.filter((batch) => batch.id !== batchToDelete.id))
       setBatchesWithDetails((prev) => prev.filter((batch) => batch.id !== batchToDelete.id))
       addToast("Historique supprimé avec succès", "success")
     } catch (err) {
