@@ -339,6 +339,18 @@ export async function getStatistiquesEvolution(rg, annee) {
   return authFetch(url.toString());
 }
 
+export async function getEvolutionCounterOptions() {
+  return authFetch(`${API_BASE}/statistiques/evolution/compteurs/options`);
+}
+
+export async function getStatistiquesEvolutionCompteur(compteurId, annee) {
+  const url = new URL(`${API_BASE}/statistiques/evolution/compteurs`);
+  url.searchParams.set('compteurId', compteurId);
+  url.searchParams.set('annee', annee);
+
+  return authFetch(url.toString());
+}
+
 export async function getStatistiquesGeneral(annee) {
   const url = new URL(`${API_BASE}/statistiques/general`);
   if (annee) {
@@ -385,6 +397,36 @@ export async function exportEvolutionPdf(rg, annee) {
     const errorText = await response.text();
     console.error('Erreur export PDF:', response.status, errorText);
     throw new Error(`Erreur export PDF: ${response.status}`);
+  }
+  return response.blob();
+}
+
+export async function exportEvolutionCompteurExcel(compteurId, annee) {
+  const token = getAuthToken();
+  const url = new URL(`${API_BASE}/statistiques/evolution/compteurs/export-excel`);
+  url.searchParams.set('compteurId', compteurId);
+  url.searchParams.set('annee', annee);
+
+  const response = await fetch(url.toString(), {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    throw new Error('Erreur export Excel par compteur');
+  }
+  return response.blob();
+}
+
+export async function exportEvolutionCompteurPdf(compteurId, annee) {
+  const token = getAuthToken();
+  const url = new URL(`${API_BASE}/statistiques/evolution/compteurs/export-pdf`);
+  url.searchParams.set('compteurId', compteurId);
+  url.searchParams.set('annee', annee);
+
+  const response = await fetch(url.toString(), {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    throw new Error('Erreur export PDF par compteur');
   }
   return response.blob();
 }

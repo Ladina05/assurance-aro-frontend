@@ -28,6 +28,14 @@ const formatMontantFR = (montant) => {
   )
 }
 
+const normalizeSearchValue = (value) => {
+  if (Array.isArray(value)) return value.map(normalizeSearchValue).join(" ")
+  return value == null ? "" : String(value)
+}
+
+const matchesSearch = (value, query) =>
+  normalizeSearchValue(value).toLocaleLowerCase().includes(normalizeSearchValue(query).toLocaleLowerCase())
+
 export default function Historique() {
   const [batches, setBatches] = useState([])
   const [batchesWithDetails, setBatchesWithDetails] = useState([])
@@ -187,7 +195,7 @@ export default function Historique() {
 
   const filteredBatches = batchesWithDetails
     .filter((batch) => {
-      const text = searchText.toLowerCase()
+      const text = normalizeSearchValue(searchText).toLocaleLowerCase()
 
       const batchFields = [
         batch.id?.toString(),
@@ -214,10 +222,10 @@ export default function Historique() {
         ]) || []
 
       const allFields = [...batchFields, ...paymentFields]
-      const globalSearchMatch = searchText === "" || allFields.some((field) => field?.toLowerCase().includes(text))
+      const globalSearchMatch = searchText === "" || allFields.some((field) => matchesSearch(field, text))
 
       const periodePaiementMatch = filters.periodePaiement === "" || 
-        getPeriodePaiementText(batch).toLowerCase().includes(filters.periodePaiement.toLowerCase())
+        matchesSearch(getPeriodePaiementText(batch), filters.periodePaiement)
 
       const individualFiltersMatch =
         (filters.id === "" || batch.id?.toString().includes(filters.id)) &&
@@ -232,32 +240,32 @@ export default function Historique() {
           (filters.recuPdf === "non" && !batch.recuPdf)) &&
         (filters.codeImmeuble === "" ||
           batch.payments?.some((p) =>
-            p.propriete?.codeImmeuble?.toLowerCase().includes(filters.codeImmeuble.toLowerCase()),
+            matchesSearch(p.propriete?.codeImmeuble, filters.codeImmeuble),
           )) &&
         (filters.province === "" ||
-          batch.payments?.some((p) => p.propriete?.province?.toLowerCase().includes(filters.province.toLowerCase()))) &&
+          batch.payments?.some((p) => matchesSearch(p.propriete?.province, filters.province))) &&
         (filters.quartier === "" ||
-          batch.payments?.some((p) => p.propriete?.quartier?.toLowerCase().includes(filters.quartier.toLowerCase()))) &&
+          batch.payments?.some((p) => matchesSearch(p.propriete?.quartier, filters.quartier))) &&
         (filters.nomPropriete === "" ||
           batch.payments?.some((p) =>
-            p.propriete?.nomPropriete?.toLowerCase().includes(filters.nomPropriete.toLowerCase()),
+            matchesSearch(p.propriete?.nomPropriete, filters.nomPropriete),
           )) &&
         (filters.rg === "" ||
-          batch.payments?.some((p) => p.propriete?.rg?.toLowerCase().includes(filters.rg.toLowerCase()))) &&
+          batch.payments?.some((p) => matchesSearch(p.propriete?.rg, filters.rg))) &&
         (filters.adresse === "" ||
-          batch.payments?.some((p) => p.propriete?.adresse?.toLowerCase().includes(filters.adresse.toLowerCase()))) &&
+          batch.payments?.some((p) => matchesSearch(p.propriete?.adresse, filters.adresse))) &&
         (filters.localisation === "" ||
           batch.payments?.some((p) =>
-            p.propriete?.localisation?.toLowerCase().includes(filters.localisation.toLowerCase()),
+            matchesSearch(p.propriete?.localisation, filters.localisation),
           )) &&
         (filters.typeCompteur === "" ||
-          batch.payments?.some((p) => p.typeCompteur?.toLowerCase().includes(filters.typeCompteur.toLowerCase()))) &&
+          batch.payments?.some((p) => matchesSearch(p.typeCompteur, filters.typeCompteur))) &&
         (filters.numeroCompteur === "" ||
           batch.payments?.some((p) =>
-            p.numeroCompteur?.toLowerCase().includes(filters.numeroCompteur.toLowerCase()),
+            matchesSearch(p.numeroCompteur, filters.numeroCompteur),
           )) &&
         (filters.numeroFacture === "" ||
-          batch.payments?.some((p) => p.numeroFacture?.toLowerCase().includes(filters.numeroFacture.toLowerCase()))) &&
+          batch.payments?.some((p) => matchesSearch(p.numeroFacture, filters.numeroFacture))) &&
         (filters.montant === "" || batch.payments?.some((p) => p.montant?.toString().includes(filters.montant)))
 
       return globalSearchMatch && individualFiltersMatch
